@@ -102,6 +102,6 @@ cmake --build .\build\toolchain-smoke-win --config Debug
 
 ## 当前起点
 
-截至 2026-11-02，F00、F01、F02 已通过本阶段验收；当前正在 F03 的 OS00，已完成系统调用边界与 open → write → close 实验。下一次从 [fd 复用练习](labs/00-foundations/os-runtime/00-syscalls/FD_REUSE.md) 继续，先实现 `fd_reuse.c`，再观察编号与文件目标的关系。
+截至 2026-12-02，F00、F01、F02 已通过本阶段验收。F03 已验证系统调用、描述符和线程同步的单项实验，已学习虚拟内存主干，目前在文件系统与持久化。
 
-当天记录见 [OS00 第一部分笔记](notes/OS00-syscalls-part1.md)，完整状态见 [PROGRESS.md](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。
+续学入口见 [F03 线程同步、虚拟内存与文件系统笔记](notes/F03-memory-and-filesystems.md)，完整状态见 [PROGRESS.md](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。

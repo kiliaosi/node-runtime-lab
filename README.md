@@ -102,6 +102,6 @@ cmake --build .\build\toolchain-smoke-win --config Debug
 
 ## 当前起点
 
-截至 2026-12-02，F00、F01、F02 已通过本阶段验收。F03 已验证系统调用、描述符和线程同步的单项实验，已学习虚拟内存主干，目前在文件系统与持久化。
+截至 2026-12-03，F00、F01、F02 已通过本阶段验收。F03 已验证系统调用、描述符和线程同步的单项实验，最近以口头推演学习了管道、I/O 就绪通知，以及用信号量同步父子进程的共享任务槽。
 
-续学入口见 [F03 线程同步、虚拟内存与文件系统笔记](notes/F03-memory-and-filesystems.md)，完整状态见 [PROGRESS.md](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。
+下一课从本机 socket 开始。见 [F03 管道、就绪通知与共享内存笔记](notes/F03-ipc-and-event-io.md) 和 [课程进度](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。

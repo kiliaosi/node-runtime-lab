@@ -12,5 +12,17 @@
   "files.exclude": {
     "**/.cache": true,
     "**/build": true
-  }
+  },
+  "cmake.sourceDirectory": "/root/workspace/node-runtime-lab/labs",
+  "clang-format.executable": "/root/.vscode-server/extensions/ms-vscode.cpptools-1.34.4-linux-x64/LLVM/bin/clang-format",
+  "[cpp]": {
+    "editor.defaultFormatter": "xaver.clang-format"
+  },
+  "clangd.enable": false,
+  "C_Cpp.intelliSenseEngine": "default",
+  "C_Cpp.default.compilerPath": "/opt/rh/gcc-toolset-14/root/usr/bin/g++",
+  "C_Cpp.default.cppStandard": "c++20",
+  "C_Cpp.default.compileCommands": [
+    "${workspaceFolder}/build/f02-cpp-minimum/compile_commands.json"
+  ]
 }

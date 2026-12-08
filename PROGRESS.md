@@ -156,7 +156,8 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 
 - OS06 已完成本机 Unix 域 socket 与 `socketpair` 的口头推演，覆盖 `fork` 继承 fd 表、`shutdown(SHUT_WR)` 半关闭与 `close` 区别、`SOCK_STREAM` 字节流与 `SOCK_DGRAM` 报文截断、`socket/bind/listen/connect/accept` 的内核队列与独立 `conn_fd`、以及 `SCM_RIGHTS` 传 fd 概念。
 - 推演检验中准确判断 `listen_fd` 未 `accept` 会在 LT 下重复就绪、`SOCK_STREAM` 合并读取与 `SOCK_DGRAM` 短缓冲截断、以及 `.sock` 文件大小为 `0`；同时纠正了三处关键边界：`conn_fd` 在对端 `SHUT_WR` 后仍持续触发 `EPOLLIN`（不移除或关闭会致 CPU 100% 空转）、`AF_UNIX` 强杀重启报 `EADDRINUSE` 源于目录项残留而非内存连接未释放、`epoll_ctl(DEL)` 不等于 `close` 以及延时回写与定时器（最小堆 + `epoll_wait` timeout / `timerfd`）的职责分离。
-- 本节证据为口头推演与纠偏，独立编码与实测仍待本地 Linux 环境搭建后补齐。续学从 OS06 进阶（边缘触发 ET、短读写与 `EPOLLOUT` 背压）开始，详见[管道、就绪通知与共享内存](notes/F03-ipc-and-event-io.md)。
+- 6 题自检盲测首轮 4/6（第 1、4、5 题准确通过，第 6 题选型正确但漏补共享内存同步搭档；卡点集中在第 2 题短 `buf` 连续读取流与数据报截断、第 3 题 `close(listen_fd)` 不影响已连接 `conn_fd` 及 `ECONNREFUSED`/`EMFILE`）。当前整体仍偏概念草图，需结合 CS:APP（11.4、10.4/10.8）与后续本地 Linux 编码、`strace` 实测固化。
+- 本节证据为口头推演与盲测纠偏，独立编码与实测仍待本地 Linux 环境搭建后补齐。续学从 OS06 进阶（边缘触发 ET、短读写与 `EPOLLOUT` 背压）开始，详见[管道、就绪通知与共享内存](notes/F03-ipc-and-event-io.md)。
 
 ## 训练日志
 
@@ -183,4 +184,4 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 | 2026-11-23 | F03 进程与调度 | 补录 fd 复用与偏移实测结果；整理进程生命周期、信号、死锁和调度笔记 | 独立算出 CPU/I/O 调度题差值 170 ms，解释总耗时与高优先级任务完成时刻的取舍 | 线程共享边界、竞态与同步 |
 | 2026-12-02 | F03 线程、内存与文件系统 | 补录线程同步实验、虚拟内存理论、文件系统日志与恢复笔记 | 首轮 10/16，重测 4/6。页表映射与内存驻留、mmap 起始偏移与长度仍需巩固 | 以理论为主，从 fsync 与文件名变更的持久化边界继续 |
 | 2026-12-03 | F03 进程间通信与事件 I/O | 推演管道、poll/epoll 和共享任务槽，补充文件持久化与内存抖动笔记 | 唤醒到调度之间的时序、就绪信息与数据读取、共享槽覆盖与归还空位 | Unix 域 socket 与 socketpair |
-| 2026-12-08 | F03 本机 socket 与 epoll | 推演 socketpair、shutdown 半关闭、SOCK_STREAM/SOCK_DGRAM、命名 Unix socket 建连与 accept 独立 conn_fd、epoll LT 的 EOF 处理及定时分工，补录笔记 | 纠正 LT 下 EOF 持续就绪致 CPU 空转、AF_UNIX 残留路径项致 EADDRINUSE、epoll 退订与 close/定时器的边界 | OS06 边缘触发 ET、短读写与 EPOLLOUT 背压 |
+| 2026-12-08 | F03 本机 socket 与 epoll | 推演 socketpair、shutdown 半关闭、SOCK_STREAM/SOCK_DGRAM、命名 Unix socket 建连与 accept 独立 conn_fd、epoll LT 的 EOF 处理及定时分工，补录笔记与 6 题自检对比 | 盲测 4/6；已纠正 LT EOF 空转、AF_UNIX 残留路径项与 epoll 退订边界，短 buf 连续读写/截断与 close(listen_fd) 独立生命周期、ECONNREFUSED/EMFILE 仍需结合实验固化 | OS06 边缘触发 ET、短读写与 EPOLLOUT 背压 |

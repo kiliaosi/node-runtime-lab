@@ -75,6 +75,41 @@
 - **`conn_fd` 的 EOF 与 LT 空转陷阱**：在 `epoll` 中，“可读（`EPOLLIN`）”的精确含义是**此刻调用 `read` 不会阻塞**。对端调用 `shutdown(SHUT_WR)` 且服务端把残余数据读空后，再调 `read` 会立刻返回 `0`（EOF），因此 LT 下 `epoll_wait` 仍会持续报告 `conn_fd` 可读。若服务端收到 `0` 后既不 `close` 也不从 `epoll` 移除或摘掉 `EPOLLIN`，事件循环会 0 ms 反复返回，直接触发单核 CPU 100% 空转；若只移除关注但不 `close`，则会造成 fd 泄漏直至 `EMFILE`。
 - **半关闭与延时回写的职责边界**：当客户端半关闭写端、服务端还需延时一段时间计算并写回响应时，不能立刻 `close(conn_fd)`，而应先 `epoll_ctl(epfd, EPOLL_CTL_DEL, conn_fd, NULL)`（或 `EPOLL_CTL_MOD` 去掉 `EPOLLIN`）止住空转——**从 `epoll` 退订不会关闭 `conn_fd`**，socket 仍可正常 `write`。延时触发由定时器负责：常见方式为用户态最小堆配合 `epoll_wait` 的 `timeout` 参数（与 libuv `uv_backend_timeout` 一致），或使用 Linux `timerfd_create` 将定时器注册为 fd 接入同一 `epoll`。[timerfd_create(2)](https://man7.org/linux/man-pages/man2/timerfd_create.2.html)
 
+## 本节自检题与首轮作答对比（2026-12-08，4/6）
+
+记录首轮盲测作答与纠偏对比，便于后续复盘与补跑实验时核对：
+
+1. **（`socketpair` 继承与 `close` vs `shutdown`）** 父进程先调用 `socketpair(AF_UNIX, SOCK_STREAM, 0, sv)` 得到 `sv[0]=3`、`sv[1]=4`，随后 `fork()` 出子进程。父进程关闭了 `sv[1]`，但子进程**忘记关闭 `sv[0]`**（只用 `sv[1]` 读写）。现在父进程写完数据后调用 `close(sv[0])`，子进程读完数据后再调用 `read(sv[1])`，会立刻收到 EOF（返回 `0`）吗？为什么？如果父进程改用 `shutdown(sv[0], SHUT_WR)`，结果又会有什么不同？
+   - **首轮回答**：不会，`close` 只是减少当前进程对 `sv[0]` 的引用，子进程还持有一个引用，不会实际关闭；`shutdown` 不管持有多少引用都会关闭，子进程确实会收到 EOF。
+   - **核对结论（通过）**：完全准确。`close` 只降本进程引用计数；`shutdown(SHUT_WR)` 直接关闭底层 socket 写通道，无视剩余引用数。
+
+2. **（`SOCK_STREAM` vs `SOCK_DGRAM` 截断与边界）** 在 `socketpair(AF_UNIX, type, 0, sv)` 中，发送端连续执行三次 `write`：`"abc"`、`"de"`、`"f"`（未关闭写端）。接收端准备了一个只有 `2` 字节的 `buf`，连续调用三次 `read(sv[0], buf, 2)`。请分别预测 `type = SOCK_STREAM` 和 `type = SOCK_DGRAM` 下，三次 `read` 各自读到的内容和返回值。
+   - **首轮回答**：`SOCK_STREAM` 下只第一次收到 `"wr"`，后面全是 EOF；`SOCK_DGRAM` 下第一次收到 `"wr"`，第二次 `"ab"`，第三次 `"de"`，第四次 `"f"`。
+   - **纠偏与结论（待巩固）**：审题混淆了 `write` 与写入内容，且发送端未关闭写端不会产生 EOF。
+     - `SOCK_STREAM`（无边界字节流，缓冲内为 `"abcdef"`）：三次 `read(buf, 2)` 依次读到 **`"ab"`（2）→ `"cd"`（2）→ `"ef"`（2）**；未读完字节留在缓冲区。
+     - `SOCK_DGRAM`（保留报文边界，超长部分当场截断丢弃）：三次 `read(buf, 2)` 依次读到 **`"ab"`（2，第一条 `"abc"` 的 `'c'` 被内核直接丢弃）→ `"de"`（2）→ `"f"`（1）**。
+
+3. **（`listen_fd` 与 `conn_fd` 的生命周期与上限）** 服务端在 `/tmp/app.sock` 上完成 `socket → bind → listen` 得到 `listen_fd = 3`，先后两次 `accept(3)` 接到甲、乙两个客户端，拿到 `conn_fd = 7` 和 `conn_fd = 8`。① 若此时服务端直接 `close(3)`，甲、乙的连接 `7` 和 `8` 会跟着断开吗？第三个客户端丙再来 `connect("/tmp/app.sock")` 会怎样？② 若瞬间涌入 1 万个客户端，服务端一共需要持有多少个 socket 描述符？进程 `ulimit -n` 只有 1024 时会出现什么错误？
+   - **首轮回答**：会断开；再 `connect` 会报错 `EADDRINUSE`。（第 ② 问漏答）
+   - **纠偏与结论（待巩固）**：
+     - ① `listen_fd(3)` 与 `conn_fd(7/8)` 是内核里**完全独立的 socket 对象**，`close(3)` 只停止接受新连接，**甲和乙的 `7`、`8` 不会断开**（服务端优雅停机先关监听端口即基于此）。丙再 `connect("/tmp/app.sock")` 报的是 **`ECONNREFUSED`**（门口无监听者），不是 `EADDRINUSE`（`EADDRINUSE` 是服务端 `bind` 路径被占时的错误）。
+     - ② 1 万个并发客户端对应 **`10,001` 个 socket fd**（1 个 `listen_fd` + 10,000 个 `conn_fd`）；`ulimit -n` 为 1024 时超出上限后 `accept` 报错 **`EMFILE`**。
+
+4. **（`.sock` 文件与崩溃残留）** 服务端绑定 `/tmp/app.sock`，双方已累计收发 50 MB 数据：① 为什么 `ls -l /tmp/app.sock` 大小仍是 `0` 字节？② 服务端被 `kill -9` 强杀后立刻重启 `bind("/tmp/app.sock")` 为什么报 `EADDRINUSE`？它和 TCP 的 `TIME_WAIT` 是同一回事吗？重启前直接 `unlink` 有什么需要注意的风险？
+   - **首轮回答**：① `/tmp/app.sock` 只是内核中 socket 对象的别名，实际不参与数据读写任务；② 旧的 `/tmp/app.sock` 文件还存在，无法新建关联，和 `TIME_WAIT` 不是一回事；重启前直接 `unlink` 需要注意该文件是否确实是废弃的。
+   - **核对结论（通过）**：完全准确。若误 `unlink` 一个仍在运行的服务端 `.sock` 文件，既有老连接不断，但所有新客户端都将再也连不上该服务。
+
+5. **（`epoll` LT 下的 EOF 排障与延时回写）** 一个单线程 `epoll`（默认水平触发 LT）服务端 CPU 突然飙到 100%，`strace` 显示 `epoll_wait` 持续瞬间返回同一个 `conn_fd = 7`（`EPOLLIN`），但没有任何新业务数据进来。① 最可能的原因是什么？② 如果服务端此时还不能 `close(7)`（需 300 ms 后把异步计算结果写回客户端），该如何操作 `epoll` 立刻止住空转，同时保证 300 ms 后还能把结果写回 `7`？
+   - **首轮回答**：① 客户端已经断开连接，服务端已经 `read` 到了 EOF，但未调用 `epoll_ctl` 处理该 socket，导致其留在 `epoll` 队列中触发死循环空转；② 调用 `epoll_ctl` 将描述符 `7` 从 `epoll` 移除，等计算完成后写入 `7` 再 `close`。
+   - **核对结论（通过）**：完全准确。关键点已掌握：`epoll_ctl(EPOLL_CTL_DEL, 7, NULL)`（或 `MOD` 去掉 `EPOLLIN`）仅取消事件订阅而不关闭 fd；300 ms 定时推进由定时器最小堆 + `epoll_wait` timeout 或 `timerfd` 负责。
+
+6. **（本机 IPC 选型）** 在 `pipe`、`socketpair`、命名 Unix 域 socket、共享内存 + 信号量中，为以下三个场景各选最合适的一种并一句话说明理由：
+   - 场景 A：父进程 `fork` 子进程后需要双向通信，且父进程后续还要把刚 `accept` 来的 TCP 连接 fd 交给子进程处理；
+   - 场景 B：两个独立启动、无亲缘关系的服务需要一对多双向通信，并复用 Linux 文件权限限制只有指定用户组可连接；
+   - 场景 C：两个进程每秒需要交换几百 MB 图像帧数据，希望尽量减少内核态与用户态之间的数据拷贝。
+   - **首轮回答**：场景 A：`socketpair`；场景 B：域 socket；场景 C：`mmap`。
+   - **核对与补充（选型基本正确，补齐理由与同步搭档）**：A 选 `socketpair`（`fork` 继承双向 + 支持 `SCM_RIGHTS` 传 fd）；B 选命名 Unix 域 socket（路径汇合一对多 + 文件权限控管）；C 选 `mmap`（零拷贝），但**不能单用共享内存，必须配合信号量/锁/通知机制**，否则会出现槽位覆盖竞态。
+
 ## 续学位置
 
 本节证据为口头推演、概念纠偏和接口核对。管道、Unix 域 socket、`epoll` 和跨进程信号量的独立编码实测仍待在本地 Linux 环境补齐。下一课从 OS06 进阶继续：**边缘触发（ET）、短读写（short read/write）与可写事件背压（`EPOLLOUT`）**，随后衔接 OS07 网络路径。

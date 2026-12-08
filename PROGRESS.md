@@ -7,7 +7,7 @@
 - [x] F00 环境、编译与证据链
 - [x] F01 C 最小集
 - [x] F02 C++ 最小集
-- [~] F03 操作系统深入学习主线（线程同步单项实验已验证，已讲到管道、I/O 就绪通知与共享内存同步）
+- [~] F03 操作系统深入学习主线（线程同步单项实验已验证，已推演管道、Unix 域 socket、epoll 就绪与 EOF 处理及共享内存同步）
 - [ ] F-GATE 基础闸门
 
 ## L：libuv API
@@ -145,12 +145,18 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 - 文件系统已讲到目录项与 inode、硬链接与软链接、fd 生命周期、ext4 块组与位图、NTFS MFT、页缓存及日志提交与恢复。目前这些是理论与文档核对。
 - 续学以理论为主，从 fsync 与文件名变更的持久化边界继续。实测与复习卡点见 [F03 线程同步、虚拟内存与文件系统](notes/F03-memory-and-filesystems.md)。
 
-## F03 当前进度（2026-12-03）
+## F03 阶段记录（2026-12-03）
 
 - 文件系统补充了文件与父目录的 fsync、同目录 rename 替换。虚拟内存补充了工作集超过可驻留空间时的抖动。
 - OS06 已推演管道读写、EOF、EAGAIN、SIGPIPE 和 select/poll/epoll 的就绪通知。学生能说明 poll 唤醒后重扫，以及 epoll 回调记录就绪对象的作用。
 - 共享内存单槽题中，学生独立判断覆盖后的两次读取都是 99，并用“取票、发票”解释 P/V。已讲跨进程 sem_init、sem_wait、sem_post。本节证据为口头推演和示例阅读。
-- 续学从 Unix 域 socket 与 socketpair 开始，再接网络 I/O。见[管道、就绪通知与共享内存](notes/F03-ipc-and-event-io.md)。
+- 见[管道、就绪通知与共享内存](notes/F03-ipc-and-event-io.md)。
+
+## F03 当前进度（2026-12-08）
+
+- OS06 已完成本机 Unix 域 socket 与 `socketpair` 的口头推演，覆盖 `fork` 继承 fd 表、`shutdown(SHUT_WR)` 半关闭与 `close` 区别、`SOCK_STREAM` 字节流与 `SOCK_DGRAM` 报文截断、`socket/bind/listen/connect/accept` 的内核队列与独立 `conn_fd`、以及 `SCM_RIGHTS` 传 fd 概念。
+- 推演检验中准确判断 `listen_fd` 未 `accept` 会在 LT 下重复就绪、`SOCK_STREAM` 合并读取与 `SOCK_DGRAM` 短缓冲截断、以及 `.sock` 文件大小为 `0`；同时纠正了三处关键边界：`conn_fd` 在对端 `SHUT_WR` 后仍持续触发 `EPOLLIN`（不移除或关闭会致 CPU 100% 空转）、`AF_UNIX` 强杀重启报 `EADDRINUSE` 源于目录项残留而非内存连接未释放、`epoll_ctl(DEL)` 不等于 `close` 以及延时回写与定时器（最小堆 + `epoll_wait` timeout / `timerfd`）的职责分离。
+- 本节证据为口头推演与纠偏，独立编码与实测仍待本地 Linux 环境搭建后补齐。续学从 OS06 进阶（边缘触发 ET、短读写与 `EPOLLOUT` 背压）开始，详见[管道、就绪通知与共享内存](notes/F03-ipc-and-event-io.md)。
 
 ## 训练日志
 
@@ -177,3 +183,4 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 | 2026-11-23 | F03 进程与调度 | 补录 fd 复用与偏移实测结果；整理进程生命周期、信号、死锁和调度笔记 | 独立算出 CPU/I/O 调度题差值 170 ms，解释总耗时与高优先级任务完成时刻的取舍 | 线程共享边界、竞态与同步 |
 | 2026-12-02 | F03 线程、内存与文件系统 | 补录线程同步实验、虚拟内存理论、文件系统日志与恢复笔记 | 首轮 10/16，重测 4/6。页表映射与内存驻留、mmap 起始偏移与长度仍需巩固 | 以理论为主，从 fsync 与文件名变更的持久化边界继续 |
 | 2026-12-03 | F03 进程间通信与事件 I/O | 推演管道、poll/epoll 和共享任务槽，补充文件持久化与内存抖动笔记 | 唤醒到调度之间的时序、就绪信息与数据读取、共享槽覆盖与归还空位 | Unix 域 socket 与 socketpair |
+| 2026-12-08 | F03 本机 socket 与 epoll | 推演 socketpair、shutdown 半关闭、SOCK_STREAM/SOCK_DGRAM、命名 Unix socket 建连与 accept 独立 conn_fd、epoll LT 的 EOF 处理及定时分工，补录笔记 | 纠正 LT 下 EOF 持续就绪致 CPU 空转、AF_UNIX 残留路径项致 EADDRINUSE、epoll 退订与 close/定时器的边界 | OS06 边缘触发 ET、短读写与 EPOLLOUT 背压 |

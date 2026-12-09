@@ -82,6 +82,26 @@
 
   - 数据到达时，内核调用 socket 等待队列上的 `ep_poll_callback`：将对应 `epitem` 放入就绪链表，并把睡在 `epoll` 实例等待队列上的线程从 `block` 标为 `ready`。线程获得时间片回到 `epoll_wait` 下半段，复核就绪链表并仅将活跃事件拷回用户态 `events[]`（LT 会先放回链表以便下轮复核，ET 则移出等下次回调）。
 
+## 为什么需要 `eventfd`（打通线程同步与 `epoll` 的桥梁）
+
+- **结构性死结**：当主线程已无业务事件、外部发送端暂时无数据、主线程睡在 `epoll_wait()` 里时，若进程内部的后台工作线程（如读完文件的线程池线程）需要唤醒主线程：
+  - 条件变量（`pthread_cond_signal`）和信号量（`sem_post`）都叫不醒睡在 `epoll_wait()` 里的线程（一个线程无法同时睡在两个不同的系统调用里）。
+  - 唯一能叫醒 `epoll_wait()` 的方式，是让注册在该 `epoll` 红黑树中的某个 **fd** 变为可读。
+- **`eventfd` 相比 `pipe`（self-pipe trick）的优势**：早年用匿名管道需占 **2 个 fd + 64 KB 缓冲区**且高频唤醒可能写满；`eventfd(0, EFD_NONBLOCK)` 只占 **1 个 fd**，内核里只存 **1 个 8 字节 `uint64_t` 计数器**，多次 `write` 写入 `1` 会直接累加（几乎不会塞满），主线程醒来 `read` 一次 8 字节即读取累计值并自动清零。[eventfd(2)](https://man7.org/linux/man-pages/man2/eventfd.2.html)
+- **唤醒链条（无硬件中断）**：初始化时主线程把 `eventfd` 注册进自己的 `epoll` 实例（在其自身等待队列挂上 `ep_poll_callback`）；同进程后台线程共享 fd 表，调用 `write(efd, &one, 8)` 进入内核后，在 **`eventfd_write()` 内部直接同步调用 `wake_up_poll` → 触发 `ep_poll_callback`**，把 `epitem` 塞进主线程就绪链表并将主线程从 `block` 标为 `ready`。本质上没有新模型，只是把跨线程通知包装成特殊 fd 统一接入 `epoll`（这也是 `libuv` 中 `uv_async_send()` 在 Linux 上的底层实现）。
+- **为什么 `libuv` 不把 `epoll_wait()` 放进子线程**：走到 `epoll_wait()` 时主线程已无待执行 JS 代码；有活干时 `epoll_wait` 直接返回不阻塞，没活干时主线程借 `epoll_wait` 主动休眠让出 CPU，后台线程池干完活戳 `eventfd` 即可秒醒，无需多一层线程切换与锁同步。
+
+## 就绪模型（`epoll`） vs 完成模型（`io_uring` / Windows `IOCP`）
+
+| 对比维度 | **就绪模型（Linux `epoll`）** | **完成模型（Windows `IOCP` / Linux `io_uring`）** |
+| --- | --- | --- |
+| **内核通知什么** | “现在可以去 `read`/`write` 了”（货到驿站，自己去搬） | “我已经帮你把 `read`/`write` 干完了”（货已搬进指定 `buf`） |
+| **数据拷贝由谁发起** | 醒来后用户态亲自调用 `read`/`write` | 内核直接拷贝到用户态提前交出的 `buf` |
+| **能否原生支持磁盘文件** | 否（`EPERM`，需线程池模拟） | 是（天然统一网络 I/O 与磁盘文件 I/O） |
+| **`buf` 生命周期约束** | 调 `read` 时才需准备 `buf`，省空闲连接内存 | 请求完成/取消前，提前交出的 `buf` 绝不可释放（否则内存踩踏） |
+
+`libuv` 在 Linux 上封装就绪模型 `epoll`（`src/unix`），在 Windows 上封装完成模型 `IOCP`（`src/win`），在上层统一成一致的回调接口；Linux 5.1+ 的 `io_uring` 则通过共享提交队列（SQ）与完成队列（CQ）将完成模型引入 Linux 并减少系统调用切换。
+
 ## 非阻塞 `epoll` 最小对照代码（Unix 域 socket + ET）
 
 本段用于对照上述 5 步骨架（启动只建 1 次 `epoll`、唯一休眠点 `epoll_wait`、`O_NONBLOCK` + 循环抽干到 `EAGAIN`、EOF 移除关闭、短写偏移推进），待本地 Linux 环境就绪后实测：
@@ -201,4 +221,4 @@ int main(void) {
 
 ## 续学位置
 
-本节证据为口头推演、4 题盲测纠偏与参考代码阅读。下一课可简短收尾 OS06 剩余对照（`eventfd`、`io_uring` 与 Windows IOCP 概念对照），随后进入 **OS07 网络路径（TCP 状态机、收发队列、流量/拥塞控制与慢读/断连）**；待家里本地 Linux 环境搭好后，集中补齐 OS01~OS06 的手写编码与 `strace` 实测。
+本节证据为口头推演、4 题盲测纠偏与参考代码阅读。至此 **OS06（I/O 与事件机制）核心理论已完整收尾**。下一课正式进入 **OS07 网络路径（TCP 三次握手与全/半连接队列、四次挥手与 `TIME_WAIT`/`CLOSE_WAIT`、收发缓冲区、流量与拥塞控制、慢读与断连）**；完成 OS07 理论后，待本地 Linux 环境搭好直接以完整真实应用（如迷你高性能 HTTP/事件循环引擎或迷你 PM2）驱动实战固化。

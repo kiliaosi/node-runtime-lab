@@ -102,6 +102,6 @@ cmake --build .\build\toolchain-smoke-win --config Debug
 
 ## 当前起点
 
-截至 2026-12-09，F00、F01、F02 已通过本阶段验收。F03 已验证系统调用、描述符和线程同步的单项实验，最近以口头推演学习了管道、共享任务槽、本机 Unix 域 socket、`socketpair`，以及非阻塞短读写、`EPOLLOUT` 背压、LT/ET、普通磁盘文件阻塞原因和 `poll`/`epoll` 内核对象归属。
+截至 2026-12-09，F00、F01、F02 已通过本阶段验收。F03 已验证系统调用、描述符和线程同步的单项实验，且 **OS00–OS06 核心理论已全部走完**（最新完成非阻塞短读写、`EPOLLOUT` 背压、LT/ET、普通磁盘文件阻塞与 DMA 链路、`poll`/`epoll` 内核对象归属、`eventfd` 跨线程唤醒及就绪/完成模型对照）。
 
-下一课先简短收尾 OS06 剩余对照（`eventfd`、`io_uring` 与 Windows IOCP），再进入 OS07 网络路径（TCP）。见 [F03 非阻塞 I/O 与 epoll 深入笔记](notes/F03-nonblock-epoll-backpressure.md) 和 [课程进度](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。
+下一课正式进入 **OS07 网络路径（TCP）**；完成 OS07 理论后在本地 Linux 环境以完整真实应用推进实战固化。见 [F03 非阻塞 I/O 与 epoll 深入笔记](notes/F03-nonblock-epoll-backpressure.md) 和 [课程进度](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。

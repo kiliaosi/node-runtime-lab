@@ -7,7 +7,7 @@
 - [x] F00 环境、编译与证据链
 - [x] F01 C 最小集
 - [x] F02 C++ 最小集
-- [~] F03 操作系统深入学习主线（线程同步单项实验已验证，已推演管道、Unix 域 socket、非阻塞短读写、EPOLLOUT 背压、LT/ET、磁盘文件阻塞与 poll/epoll 内核模型）
+- [~] F03 操作系统深入学习主线（OS00~OS06 理论主干已完结，OS00/OS04 单项实验已验证；下一步进入 OS07 网络路径 TCP）
 - [ ] F-GATE 基础闸门
 
 ## L：libuv API
@@ -162,7 +162,8 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 
 - OS06 进阶完成口头推演与代码结构阅读：内核收发缓冲区量级与 `write()` 成功语义、短读/短写、阻塞 vs `O_NONBLOCK` 阻塞点、用户态发送队列 + 临时挂/摘 `EPOLLOUT` + 背压（Backpressure）、`epoll` LT vs ET、Node.js `Stream.pipe`（`EventEmitter` 语法糖 + 单块 64 KB 接力投线程池）与三种 `pipe` 辨析、`epoll` 拒收普通磁盘文件（`EPERM`）的口语与书面内核解释。
 - 4 题盲测中第 1 题、2.1、第 3 题（LT/ET 与两条铁律）准确通过；纠偏了三处偏差：不做背压会导致用户态队列撑爆内存 OOM、全非阻塞 `epoll` 单线程唯一休眠点为 `epoll_wait()`、普通磁盘文件有 Page Cache 且阻塞源于未命中时的 DMA 读盘等待。随后学生独立复述了 DMA + 硬件中断标 `ready` + 调度唤醒链路，以及 `poll` 线程下半段重扫、`epoll` 等待队列属于 fd 自身而 `ep_poll_callback` 指向红黑树节点 `epitem` 的对象归属。
-- 本节证据为口头推演、盲测纠偏与参考代码阅读，独立编码与实测仍待本地 Linux 环境搭建后补齐。续学可简短收尾 OS06 剩余对照（`eventfd`、`io_uring` 与 Windows IOCP），随后进入 OS07 网络路径（TCP）。详见[非阻塞 I/O、短读写、EPOLLOUT 背压与 epoll 深入](notes/F03-nonblock-epoll-backpressure.md)。
+- 随后进一步推导并补齐 OS06 收尾：`epoll_wait` 直接运行在主线程的原因（有活不阻塞、无活借内核休眠）、`eventfd` 诞生的结构性原因（条件变量/信号量无法唤醒睡在 `epoll_wait` 中的线程，1 个 fd + 8 字节计数器且由写线程在 `eventfd_write` 中同步触发 `ep_poll_callback`），以及就绪模型（`epoll`）与完成模型（`io_uring` / Windows `IOCP`）的对照。
+- 本节证据为口头推演、盲测纠偏与参考代码阅读，至此 **OS06 核心理论已全部收尾**。下一课正式进入 **OS07 网络路径（TCP）**；完成 OS07 理论后，待本地 Linux 环境就绪将以完整真实应用替代零碎小 demo 集中落地实践。详见[非阻塞 I/O、短读写、EPOLLOUT 背压与 epoll 深入](notes/F03-nonblock-epoll-backpressure.md)。
 
 ## 训练日志
 
@@ -190,4 +191,4 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 | 2026-12-02 | F03 线程、内存与文件系统 | 补录线程同步实验、虚拟内存理论、文件系统日志与恢复笔记 | 首轮 10/16，重测 4/6。页表映射与内存驻留、mmap 起始偏移与长度仍需巩固 | 以理论为主，从 fsync 与文件名变更的持久化边界继续 |
 | 2026-12-03 | F03 进程间通信与事件 I/O | 推演管道、poll/epoll 和共享任务槽，补充文件持久化与内存抖动笔记 | 唤醒到调度之间的时序、就绪信息与数据读取、共享槽覆盖与归还空位 | Unix 域 socket 与 socketpair |
 | 2026-12-08 | F03 本机 socket 与 epoll | 推演 socketpair、shutdown 半关闭、SOCK_STREAM/SOCK_DGRAM、命名 Unix socket 建连与 accept 独立 conn_fd、epoll LT 的 EOF 处理及定时分工，补录笔记与 6 题自检对比 | 盲测 4/6；已纠正 LT EOF 空转、AF_UNIX 残留路径项与 epoll 退订边界，短 buf 连续读写/截断与 close(listen_fd) 独立生命周期、ECONNREFUSED/EMFILE 仍需结合实验固化 | OS06 边缘触发 ET、短读写与 EPOLLOUT 背压 |
-| 2026-12-09 | F03 非阻塞 I/O 与 epoll 深入 | 推演内核缓冲、短读写、O_NONBLOCK、EPOLLOUT 与背压、LT/ET、Node Stream.pipe 与三种 pipe 辨析、epoll 拒收普通文件及 DMA 链路、poll/epoll 对象归属；阅读非阻塞 epoll C 示例并完成 4 题盲测对比 | 纠正无背压致 OOM、全非阻塞唯一休眠点为 epoll_wait、普通文件有 Page Cache 与 EPERM 原因；巩固 O_NONBLOCK 命名及等待队列归属 fd 自身 | OS06 收尾（eventfd/io_uring/IOCP 对照）→ OS07 网络路径 TCP |
+| 2026-12-09 | F03 OS06 理论收尾 | 推演内核缓冲、短读写、O_NONBLOCK、EPOLLOUT 与背压、LT/ET、Node Stream.pipe 与三种 pipe、epoll 拒收普通文件及 DMA 链路、poll/epoll 对象归属、eventfd 跨线程唤醒与就绪/完成模型对照；阅读非阻塞 epoll C 示例并完成 4 题盲测对比 | 纠正无背压致 OOM、全非阻塞唯一休眠点为 epoll_wait、普通文件有 Page Cache 与 EPERM 原因；巩固 O_NONBLOCK 命名、fd 等待队列归属及 eventfd 同步唤醒链路 | 进入 OS07 网络路径（TCP） |

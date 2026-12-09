@@ -1,7 +1,7 @@
 # F03：操作系统深入学习主线
 
 更新日期：2026-12-09。
-状态：F02 已通过验收。F03 已验证系统调用、文件描述符与线程同步的单项实验，已学习虚拟内存与文件持久化，现已推演 OS06 的管道、共享内存信号量、本机 Unix 域 socket、`socketpair`、非阻塞短读写、`EPOLLOUT` 背压、LT/ET、磁盘文件阻塞与 `poll`/`epoll` 内核对象归属。
+状态：F02 已通过验收。F03 已验证系统调用、文件描述符与线程同步的单项实验，OS00–OS06 核心理论主干已全部推演完成（含虚拟内存、文件系统持久化、管道、共享内存信号量、Unix 域 socket、`socketpair`、非阻塞短读写、`EPOLLOUT` 背压、LT/ET、磁盘文件阻塞、`poll`/`epoll` 对象归属、`eventfd` 与就绪/完成模型对照）。
 
 ## 目标与范围
 
@@ -69,4 +69,4 @@
 
 进程与调度以课堂讲解和习题为主，见 [进程与调度笔记](../notes/F03-process-scheduling.md)。线程同步已完成计数器、任务领取、条件变量与线程池关闭的单项验证。虚拟内存已学主干，文件系统已讲到写回、日志恢复、fsync 与同目录原子替换的持久化边界。见[同步、虚拟内存与文件系统笔记](../notes/F03-memory-and-filesystems.md)。
 
-当前以机制讲解为主。已推演管道的阻塞与 EOF、select/poll 与 epoll 的内核对象归属、共享任务槽覆盖及 P/V 同步顺序、本机 Unix 域 socket 与 `socketpair`，以及非阻塞短读写、`EPOLLOUT` 背压、LT/ET 与普通磁盘文件阻塞模型。下一课先简短收尾 OS06 的 `eventfd`、`io_uring` 与 Windows IOCP 对照，随后进入 OS07 网络路径（TCP）。见[非阻塞 I/O 与 epoll 深入笔记](../notes/F03-nonblock-epoll-backpressure.md)。
+当前以机制讲解为主。OS00–OS06 核心理论主干已全部收尾，最新完成非阻塞短读写、`EPOLLOUT` 背压、LT/ET、普通磁盘文件阻塞、`poll`/`epoll` 对象归属、`eventfd` 跨线程唤醒及就绪/完成模型对照。下一课正式进入 **OS07 网络路径（TCP）**，完成 OS07 后转入完整真实应用驱动的实战固化。见[非阻塞 I/O 与 epoll 深入笔记](../notes/F03-nonblock-epoll-backpressure.md)。

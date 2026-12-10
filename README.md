@@ -102,6 +102,6 @@ cmake --build .\build\toolchain-smoke-win --config Debug
 
 ## 当前起点
 
-截至 2026-12-09，F00、F01、F02 已通过本阶段验收。F03 已验证系统调用、描述符和线程同步的单项实验，且 **OS00–OS06 核心理论已全部走完**（最新完成非阻塞短读写、`EPOLLOUT` 背压、LT/ET、普通磁盘文件阻塞与 DMA 链路、`poll`/`epoll` 内核对象归属、`eventfd` 跨线程唤醒及就绪/完成模型对照）。
+截至 2026-12-10，F00、F01、F02 已通过本阶段验收。F03 已完成 OS00–OS06 全部核心理论（含 `poll`/`epoll` 闭卷复盘与 Linux 进程/线程内核结构补齐），当前已推进至 **OS07 网络路径（TCP）** 前两小步：TCP 首部结构、11 个状态、三次握手与半连接/全连接双队列、四次挥手及 `CLOSE_WAIT`/`TIME_WAIT`。
 
-下一课正式进入 **OS07 网络路径（TCP）**；完成 OS07 理论后在本地 Linux 环境以完整真实应用推进实战固化。见 [F03 非阻塞 I/O 与 epoll 深入笔记](notes/F03-nonblock-epoll-backpressure.md) 和 [课程进度](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。
+下一课从 **OS07 第 ③ 小步（滑动窗口流量控制与拥塞控制）** 继续，完成 OS07 理论后在本地 Linux 环境以完整真实应用推进实战固化。见 [F03 TCP 首部、三次握手与四次挥手笔记](notes/F03-tcp-handshake-teardown.md) 和 [课程进度](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。

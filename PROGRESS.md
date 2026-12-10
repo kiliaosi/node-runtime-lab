@@ -7,7 +7,7 @@
 - [x] F00 环境、编译与证据链
 - [x] F01 C 最小集
 - [x] F02 C++ 最小集
-- [~] F03 操作系统深入学习主线（OS00~OS06 理论主干已完结，OS00/OS04 单项实验已验证；下一步进入 OS07 网络路径 TCP）
+- [~] F03 操作系统深入学习主线（OS00~OS06 理论完结并完成 poll/epoll 专项自测，OS07 已推进至 TCP 首部、三次握手双队列与四次挥手）
 - [ ] F-GATE 基础闸门
 
 ## L：libuv API
@@ -168,7 +168,8 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 
 - 完成 `poll` 与 `epoll` 6 题专项闭卷自测（首轮 75~80 分；经追问补答与复盘后达 90~92 分）：深入拆清 `poll` 中断上下文与目标线程切回页表跑下半段的分工、改 PCB（`task_struct->state`）+ `schedule()` 的阻塞/唤醒本质、LT 下 `buf_len > 0 || 对端已关(EOF 永久状态位)` 的判定逻辑，以及多进程共享 `epoll` 导致跨进程 `fd = 7` 串号的根因；整理 10 条 OS06 随身闪记卡。
 - 补充复盘 Linux 进程与线程的底层内核结构：Linux 无独立 TCB，所有可调度执行流统一为 `task_struct`（靠 `pid`/`tgid` 与 `clone()` 共享标志区分进程/线程），明确“无全局共享栈”、区分进程共享资产（`mm_struct`/`files_struct`/`signal_struct`）与线程私有上下文（寄存器/内核栈/用户栈），已补记至 [F03 进程与调度笔记](notes/F03-process-scheduling.md)。
-- OS06 理论正式通关，当日已启动 **OS07 网络路径（TCP）** 第 ① 小步（三次握手与半连接/全连接队列）。续学继续 OS07（四次挥手、`TIME_WAIT`/`CLOSE_WAIT`、滑动窗口与拥塞控制）。
+- OS06 理论正式通关，当日正式推进 **OS07 网络路径（TCP）** 前两小步：完成 TCP 20 字节固定首部 + 0~40 字节动态选项的精确位宽拆解与独立默写（纠正 `PSH` 与 `URG` 区分，明确 4 bit 首部长度以 4 字节为单位）、TCP 11 个状态分类、三次握手（纠正第 3 次握手为 `SYN=0, ACK=1`）与服务端半连接/全连接双队列、`connect`/`accept` 返回时机，以及四次挥手与主动/被动状态不对称、`CLOSE_WAIT`（代码漏关）与 `TIME_WAIT`（仅主动方、2 MSL=60s 两大作用及端口耗尽解法）。详见[TCP 首部、三次握手双队列与四次挥手](notes/F03-tcp-handshake-teardown.md)。
+- 续学从 **OS07 第 ③ 小步（TCP 收发缓冲区、滑动窗口流量控制与拥塞控制）** 继续。
 
 ## 训练日志
 
@@ -197,4 +198,4 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 | 2026-12-03 | F03 进程间通信与事件 I/O | 推演管道、poll/epoll 和共享任务槽，补充文件持久化与内存抖动笔记 | 唤醒到调度之间的时序、就绪信息与数据读取、共享槽覆盖与归还空位 | Unix 域 socket 与 socketpair |
 | 2026-12-08 | F03 本机 socket 与 epoll | 推演 socketpair、shutdown 半关闭、SOCK_STREAM/SOCK_DGRAM、命名 Unix socket 建连与 accept 独立 conn_fd、epoll LT 的 EOF 处理及定时分工，补录笔记与 6 题自检对比 | 盲测 4/6；已纠正 LT EOF 空转、AF_UNIX 残留路径项与 epoll 退订边界，短 buf 连续读写/截断与 close(listen_fd) 独立生命周期、ECONNREFUSED/EMFILE 仍需结合实验固化 | OS06 边缘触发 ET、短读写与 EPOLLOUT 背压 |
 | 2026-12-09 | F03 OS06 理论收尾 | 推演内核缓冲、短读写、O_NONBLOCK、EPOLLOUT 与背压、LT/ET、Node Stream.pipe 与三种 pipe、epoll 拒收普通文件及 DMA 链路、poll/epoll 对象归属、eventfd 跨线程唤醒与就绪/完成模型对照；阅读非阻塞 epoll C 示例并完成 4 题盲测对比 | 纠正无背压致 OOM、全非阻塞唯一休眠点为 epoll_wait、普通文件有 Page Cache 与 EPERM 原因；巩固 O_NONBLOCK 命名、fd 等待队列归属及 eventfd 同步唤醒链路 | 进入 OS07 网络路径（TCP） |
-| 2026-12-10 | F03 巩固复习与进程/线程内核结构 | 完成 poll/epoll 6 题专项闭卷自测与复盘（补答后 90~92 分），补录 10 条 OS06 闪记卡；补齐 Linux task_struct/tgid/clone 与进程内存全景图 | 拆清 poll 中断与目标线程下半段（改 PCB + schedule）、LT EOF 永久状态位逻辑、多进程先 fork 再建 epoll、O_NONBLOCK 拼写，以及无“全局共享栈”与 task_struct 拼写 | OS07 网络路径（TCP 三次握手、四次挥手与收发控制） |
+| 2026-12-10 | F03 巩固复习 + OS07 TCP（一） | 完成 poll/epoll 6 题专项闭卷自测（补答后 90~92 分）与 Linux 进程/线程内核结构补录；推进 OS07 前两小步：TCP 首部 5 行默写通过、三次握手双队列、四次挥手与 CLOSE_WAIT/TIME_WAIT | 拆清 poll 中断与目标线程下半段（PCB+schedule）、LT EOF 状态位、多进程先 fork 再建 epoll、无全局共享栈；纠正 TCP 第 3 次握手为 SYN=0/ACK=1、PSH 与 URG 区别、仅主动关闭方进 TIME_WAIT | OS07 第 ③ 小步（滑动窗口流量控制与拥塞控制） |

@@ -102,6 +102,6 @@ cmake --build .\build\toolchain-smoke-win --config Debug
 
 ## 当前起点
 
-截至 2026-12-11，F00、F01、F02 已通过本阶段验收，**F03 的 OS00–OS07 全部核心理论主干已完整闭合**（OS00/OS04 单项实验已验证；最新完成 OS07 TCP 流量控制 `rwnd`、拥塞控制 `cwnd`、端到端背压、零窗口探测、拔网线僵死与心跳、`RST` 场景、`ss -tanp` 观测及 5 题闭卷复盘）。
+截至 2026-12-11，F00、F01、F02 已通过本阶段验收，**F03 的 OS00–OS08（全部 9 个基础到生产核心单元）理论主干已圆满收官**（OS00/OS04 单项实验已验证；最新完成 OS07 TCP 网络路径全套与 OS08 `clone`、`namespace`/`nsproxy`/`setns`、`cgroups v2`、`capabilities` 及容器原理复盘；OS09 xv6/改内核留作长期深造）。
 
-下一步在本地 Linux 环境就绪后，跳过零碎小 demo，直接通过一个完整真实应用（如迷你高性能 HTTP/事件循环服务器或迷你 PM2）将 OS00–OS07 全部落地验证；期间可按需穿插学习 OS08（容器隔离 `namespace`/`cgroup`）。见 [F03 TCP 网络路径完整笔记](notes/F03-tcp-handshake-teardown.md) 和 [课程进度](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。
+下一步正式进入“起高楼”阶段：可在本地 Linux 环境就绪后，跳过零碎小 demo 直接做一个完整真实应用（迷你高性能 HTTP/事件循环服务器或迷你 PM2）将 OS00–OS08 落地验证，或直接开启 **L 阶段（`libuv` API 与事件循环核心机制）**。见 [OS08 隔离、权限与限额笔记](notes/F03-isolation-permissions-cgroups.md)、[OS07 TCP 网络路径笔记](notes/F03-tcp-handshake-teardown.md) 和 [课程进度](PROGRESS.md)。

@@ -7,7 +7,7 @@
 - [x] F00 环境、编译与证据链
 - [x] F01 C 最小集
 - [x] F02 C++ 最小集
-- [~] F03 操作系统深入学习主线（OS00~OS06 理论完结并完成 poll/epoll 专项自测，OS07 已推进至 TCP 首部、三次握手双队列与四次挥手）
+- [~] F03 操作系统深入学习主线（OS00~OS07 全部核心理论主干已完结，OS00/OS04 单项实验已验证；下一步可穿插 OS08 或直接转入本地 Linux 完整应用实战）
 - [ ] F-GATE 基础闸门
 
 ## L：libuv API
@@ -164,12 +164,18 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 - 4 题盲测中第 1 题、2.1、第 3 题（LT/ET 与两条铁律）准确通过；纠偏了三处偏差：不做背压会导致用户态队列撑爆内存 OOM、全非阻塞 `epoll` 单线程唯一休眠点为 `epoll_wait()`、普通磁盘文件有 Page Cache 且阻塞源于未命中时的 DMA 读盘等待。随后学生独立复述了 DMA + 硬件中断标 `ready` + 调度唤醒链路，以及 `poll` 线程下半段重扫、`epoll` 等待队列属于 fd 自身而 `ep_poll_callback` 指向红黑树节点 `epitem` 的对象归属。
 - 随后进一步推导并补齐 OS06 收尾：`epoll_wait` 直接运行在主线程的原因（有活不阻塞、无活借内核休眠）、`eventfd` 诞生的结构性原因（条件变量/信号量无法唤醒睡在 `epoll_wait` 中的线程，1 个 fd + 8 字节计数器且由写线程在 `eventfd_write` 中同步触发 `ep_poll_callback`），以及就绪模型（`epoll`）与完成模型（`io_uring` / Windows `IOCP`）的对照。详见[非阻塞 I/O、短读写、EPOLLOUT 背压与 epoll 深入](notes/F03-nonblock-epoll-backpressure.md)。
 
-## F03 当前进度（2026-12-10）
+## F03 阶段记录（2026-12-10）
 
 - 完成 `poll` 与 `epoll` 6 题专项闭卷自测（首轮 75~80 分；经追问补答与复盘后达 90~92 分）：深入拆清 `poll` 中断上下文与目标线程切回页表跑下半段的分工、改 PCB（`task_struct->state`）+ `schedule()` 的阻塞/唤醒本质、LT 下 `buf_len > 0 || 对端已关(EOF 永久状态位)` 的判定逻辑，以及多进程共享 `epoll` 导致跨进程 `fd = 7` 串号的根因；整理 10 条 OS06 随身闪记卡。
 - 补充复盘 Linux 进程与线程的底层内核结构：Linux 无独立 TCB，所有可调度执行流统一为 `task_struct`（靠 `pid`/`tgid` 与 `clone()` 共享标志区分进程/线程），明确“无全局共享栈”、区分进程共享资产（`mm_struct`/`files_struct`/`signal_struct`）与线程私有上下文（寄存器/内核栈/用户栈），已补记至 [F03 进程与调度笔记](notes/F03-process-scheduling.md)。
-- OS06 理论正式通关，当日正式推进 **OS07 网络路径（TCP）** 前两小步：完成 TCP 20 字节固定首部 + 0~40 字节动态选项的精确位宽拆解与独立默写（纠正 `PSH` 与 `URG` 区分，明确 4 bit 首部长度以 4 字节为单位）、TCP 11 个状态分类、三次握手（纠正第 3 次握手为 `SYN=0, ACK=1`）与服务端半连接/全连接双队列、`connect`/`accept` 返回时机，以及四次挥手与主动/被动状态不对称、`CLOSE_WAIT`（代码漏关）与 `TIME_WAIT`（仅主动方、2 MSL=60s 两大作用及端口耗尽解法）。详见[TCP 首部、三次握手双队列与四次挥手](notes/F03-tcp-handshake-teardown.md)。
-- 续学从 **OS07 第 ③ 小步（TCP 收发缓冲区、滑动窗口流量控制与拥塞控制）** 继续。
+- 当日正式推进 **OS07 网络路径（TCP）** 前两小步：完成 TCP 20 字节固定首部 + 0~40 字节动态选项的精确位宽拆解与独立默写、TCP 11 个状态分类、三次握手与服务端半连接/全连接双队列、四次挥手及 `CLOSE_WAIT`/`TIME_WAIT`。详见[TCP 首部、三次握手双队列与四次挥手](notes/F03-tcp-handshake-teardown.md)。
+
+## F03 当前进度（2026-12-11）
+
+- 上午间隔复习高分通关：TCP 首部/三次握手/四次挥手复述 92 分（纠正 `FIN_WAIT_2`、`LAST_ACK` 与 `2 MSL` 非 `2 TTL`），`poll` 7 步复述满分（100 分），`epoll` 复述 93 分（拧清 LT 靠下半段重入就绪链表而非重触发回调、`O_NONBLOCK` 拼写），本机 IPC 复述 95 分。
+- 完成 **OS07 后两小步** 并正式收官 OS07 核心理论：流量控制滑动窗口（`rwnd`）与拥塞控制（`cwnd`）分工、`min(rwnd, cwnd)`、`MSS=1460`（受以太网 `MTU=1500` 约束）vs `Window Scale` 并发在途窗口、端到端背压 5 步链条与持续计时器 1 字节零窗口探测（纯 ACK 不重传）、拥塞控制四阶段与 CUBIC/BBR、拔网线僵死连接与应用层心跳、`RST` 常见 4 种触发场景、协议分层厘清，以及 `ss -tanp` 实例对照（`LISTEN` 看全连接个数、`ESTAB` 看缓冲区字节数）。
+- OS07 5 题闭卷自检首轮约 72 分：`rwnd`/`cwnd`、端到端背压 5 步链条、拥塞控制轻重丢包、拔网线心跳全拿满分；已纠偏 `MTU=1500` 决定 `MSS`、纯 ACK 不重传靠发送方探测包、海量 `CLOSE_WAIT` 系代码漏关与 `TIME_WAIT` 改长连接、以及 `ss -tanp` `Recv-Q` 含义与 `RST` 场景。详见[OS07 TCP 完整笔记](notes/F03-tcp-handshake-teardown.md)。
+- **里程碑**：至此 **OS00 ~ OS07 核心基础理论主干已全部闭合**。后续两条衔接线：① 在家搭好本地 Linux 后跳过零碎小 demo，直接以完整真实应用（如迷你高性能 HTTP/事件循环服务器或迷你 PM2）驱动实战与 `strace`/`ss`/抓包验证；② 可按需穿插学习 OS08（容器隔离 `namespace`/`cgroup`），并逐步切入 `libuv`（L 阶段）。
 
 ## 训练日志
 
@@ -199,3 +205,4 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 | 2026-12-08 | F03 本机 socket 与 epoll | 推演 socketpair、shutdown 半关闭、SOCK_STREAM/SOCK_DGRAM、命名 Unix socket 建连与 accept 独立 conn_fd、epoll LT 的 EOF 处理及定时分工，补录笔记与 6 题自检对比 | 盲测 4/6；已纠正 LT EOF 空转、AF_UNIX 残留路径项与 epoll 退订边界，短 buf 连续读写/截断与 close(listen_fd) 独立生命周期、ECONNREFUSED/EMFILE 仍需结合实验固化 | OS06 边缘触发 ET、短读写与 EPOLLOUT 背压 |
 | 2026-12-09 | F03 OS06 理论收尾 | 推演内核缓冲、短读写、O_NONBLOCK、EPOLLOUT 与背压、LT/ET、Node Stream.pipe 与三种 pipe、epoll 拒收普通文件及 DMA 链路、poll/epoll 对象归属、eventfd 跨线程唤醒与就绪/完成模型对照；阅读非阻塞 epoll C 示例并完成 4 题盲测对比 | 纠正无背压致 OOM、全非阻塞唯一休眠点为 epoll_wait、普通文件有 Page Cache 与 EPERM 原因；巩固 O_NONBLOCK 命名、fd 等待队列归属及 eventfd 同步唤醒链路 | 进入 OS07 网络路径（TCP） |
 | 2026-12-10 | F03 巩固复习 + OS07 TCP（一） | 完成 poll/epoll 6 题专项闭卷自测（补答后 90~92 分）与 Linux 进程/线程内核结构补录；推进 OS07 前两小步：TCP 首部 5 行默写通过、三次握手双队列、四次挥手与 CLOSE_WAIT/TIME_WAIT | 拆清 poll 中断与目标线程下半段（PCB+schedule）、LT EOF 状态位、多进程先 fork 再建 epoll、无全局共享栈；纠正 TCP 第 3 次握手为 SYN=0/ACK=1、PSH 与 URG 区别、仅主动关闭方进 TIME_WAIT | OS07 第 ③ 小步（滑动窗口流量控制与拥塞控制） |
+| 2026-12-11 | F03 间隔复习 + OS07 理论收官 | 上午间隔复习 TCP/poll/epoll/IPC 均 92~100 分通关；完成 OS07 后两小步（滑动窗口 rwnd、拥塞控制 cwnd、端到端背压、零窗口探测、拔网线僵死、RST、ss -tanp 实例）及 5 题闭卷对比（72 分）；OS00~OS07 核心理论主干全部闭合 | 纠正 FIN_WAIT_2/LAST_ACK/2 MSL、LT 靠重入就绪链表、rwnd/cwnd 缩写、MTU=1500 决定 MSS、纯 ACK 不重传靠发送方 1 字节探测、海量 CLOSE_WAIT 漏关与 TIME_WAIT 改长连接、ss 的 LISTEN/ESTAB Recv-Q 差异与 RST 场景 | 本地 Linux 完整真实应用实战，或穿插 OS08（namespace/cgroup） |

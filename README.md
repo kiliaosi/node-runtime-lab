@@ -102,6 +102,6 @@ cmake --build .\build\toolchain-smoke-win --config Debug
 
 ## 当前起点
 
-截至 2026-12-10，F00、F01、F02 已通过本阶段验收。F03 已完成 OS00–OS06 全部核心理论（含 `poll`/`epoll` 闭卷复盘与 Linux 进程/线程内核结构补齐），当前已推进至 **OS07 网络路径（TCP）** 前两小步：TCP 首部结构、11 个状态、三次握手与半连接/全连接双队列、四次挥手及 `CLOSE_WAIT`/`TIME_WAIT`。
+截至 2026-12-11，F00、F01、F02 已通过本阶段验收，**F03 的 OS00–OS07 全部核心理论主干已完整闭合**（OS00/OS04 单项实验已验证；最新完成 OS07 TCP 流量控制 `rwnd`、拥塞控制 `cwnd`、端到端背压、零窗口探测、拔网线僵死与心跳、`RST` 场景、`ss -tanp` 观测及 5 题闭卷复盘）。
 
-下一课从 **OS07 第 ③ 小步（滑动窗口流量控制与拥塞控制）** 继续，完成 OS07 理论后在本地 Linux 环境以完整真实应用推进实战固化。见 [F03 TCP 首部、三次握手与四次挥手笔记](notes/F03-tcp-handshake-teardown.md) 和 [课程进度](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。
+下一步在本地 Linux 环境就绪后，跳过零碎小 demo，直接通过一个完整真实应用（如迷你高性能 HTTP/事件循环服务器或迷你 PM2）将 OS00–OS07 全部落地验证；期间可按需穿插学习 OS08（容器隔离 `namespace`/`cgroup`）。见 [F03 TCP 网络路径完整笔记](notes/F03-tcp-handshake-teardown.md) 和 [课程进度](PROGRESS.md)。后续仍沿着 libuv、V8、Node 的既定路线推进。

@@ -102,6 +102,6 @@ cmake --build .\build\toolchain-smoke-win --config Debug
 
 ## 当前起点
 
-截至 2026-12-11，F00、F01、F02 已通过本阶段验收，**F03 的 OS00–OS08（全部 9 个基础到生产核心单元）理论主干已圆满收官**（OS00/OS04 单项实验已验证；最新完成 OS07 TCP 网络路径全套与 OS08 `clone`、`namespace`/`nsproxy`/`setns`、`cgroups v2`、`capabilities` 及容器原理复盘；OS09 xv6/改内核留作长期深造）。
+截至 2026-12-14，F00、F01、F02 已通过本阶段验收，**F03 的 OS00–OS08（全部 9 个核心单元）理论主干已完成学习与全覆盖地毯式间隔复盘**（OS00/OS04 单项实验已验证；最新于 12-14 深度翻新 OS03 虚拟内存多级页表/缺页/物理页管理，完成 OS00/01/04/05/07/08 全章复习补漏）。
 
-下一步正式进入“起高楼”阶段：可在本地 Linux 环境就绪后，跳过零碎小 demo 直接做一个完整真实应用（迷你高性能 HTTP/事件循环服务器或迷你 PM2）将 OS00–OS08 落地验证，或直接开启 **L 阶段（`libuv` API 与事件循环核心机制）**。见 [OS08 隔离、权限与限额笔记](notes/F03-isolation-permissions-cgroups.md)、[OS07 TCP 网络路径笔记](notes/F03-tcp-handshake-teardown.md) 和 [课程进度](PROGRESS.md)。
+下一步正式推进 **OS09（已克隆固定版 `xv6-riscv` commit `fa2ddcb7`，目标：解剖 `pipe`/`proc`/`trap`/`vm` 4 条核心主线 + 环境就绪后动手做 `trace`/COW 改造 + 精读 Linux `eventpoll`/`fork` 路径 + 生产故障诊断）**，并在本地 Linux 环境就绪后结合完整真实应用实战或开启 **L 阶段（`libuv`）**。见 [OS03/04/05 内存同步与文件系统笔记](notes/F03-memory-and-filesystems.md)、[OS08 隔离、权限与限额笔记](notes/F03-isolation-permissions-cgroups.md) 和 [课程进度](PROGRESS.md)。

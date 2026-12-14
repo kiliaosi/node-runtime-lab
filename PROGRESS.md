@@ -7,7 +7,7 @@
 - [x] F00 环境、编译与证据链
 - [x] F01 C 最小集
 - [x] F02 C++ 最小集
-- [~] F03 操作系统深入学习主线（OS00~OS08 全部核心理论主干已圆满完结，OS00/OS04 单项实验已验证；下一步进入本地 Linux 完整应用实战或开启 L 阶段 libuv）
+- [~] F03 操作系统深入学习主线（OS00~OS08 全 9 章理论已完结并完成全覆盖间隔复盘，OS00/OS04 单项实验已验证；已克隆 `xv6-riscv` 开启 OS09 源码阅读准备）
 - [ ] F-GATE 基础闸门
 
 ## L：libuv API
@@ -170,13 +170,23 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 - 补充复盘 Linux 进程与线程的底层内核结构：Linux 无独立 TCB，所有可调度执行流统一为 `task_struct`（靠 `pid`/`tgid` 与 `clone()` 共享标志区分进程/线程），明确“无全局共享栈”、区分进程共享资产（`mm_struct`/`files_struct`/`signal_struct`）与线程私有上下文（寄存器/内核栈/用户栈），已补记至 [F03 进程与调度笔记](notes/F03-process-scheduling.md)。
 - 当日正式推进 **OS07 网络路径（TCP）** 前两小步：完成 TCP 20 字节固定首部 + 0~40 字节动态选项的精确位宽拆解与独立默写、TCP 11 个状态分类、三次握手与服务端半连接/全连接双队列、四次挥手及 `CLOSE_WAIT`/`TIME_WAIT`。详见[TCP 首部、三次握手双队列与四次挥手](notes/F03-tcp-handshake-teardown.md)。
 
-## F03 当前进度（2026-12-11）
+## F03 阶段记录（2026-12-11）
 
 - 上午间隔复习高分通关：TCP 首部/三次握手/四次挥手复述 92 分（纠正 `FIN_WAIT_2`、`LAST_ACK` 与 `2 MSL` 非 `2 TTL`），`poll` 7 步复述满分（100 分），`epoll` 复述 93 分（拧清 LT 靠下半段重入就绪链表而非重触发回调、`O_NONBLOCK` 拼写），本机 IPC 复述 95 分。
 - 完成 **OS07 后两小步** 并正式收官 OS07 核心理论：流量控制滑动窗口（`rwnd`）与拥塞控制（`cwnd`）分工、`min(rwnd, cwnd)`、`MSS=1460`（受以太网 `MTU=1500` 约束）vs `Window Scale` 并发在途窗口、端到端背压 5 步链条与持续计时器 1 字节零窗口探测（纯 ACK 不重传）、拥塞控制四阶段与 CUBIC/BBR、拔网线僵死连接与应用层心跳、`RST` 常见 4 种触发场景、协议分层厘清，以及 `ss -tanp` 实例对照（`LISTEN` 看全连接个数、`ESTAB` 看缓冲区字节数）。
 - OS07 5 题闭卷自检首轮约 72 分：`rwnd`/`cwnd`、端到端背压 5 步链条、拥塞控制轻重丢包、拔网线心跳全拿满分；已纠偏 `MTU=1500` 决定 `MSS`、纯 ACK 不重传靠发送方探测包、海量 `CLOSE_WAIT` 系代码漏关与 `TIME_WAIT` 改长连接、以及 `ss -tanp` `Recv-Q` 含义与 `RST` 场景。详见[OS07 TCP 完整笔记](notes/F03-tcp-handshake-teardown.md)。
 - 随后继续完成 **OS08（隔离、权限与限额）** 核心理论与 4 题闭卷复盘：拆透 `clone()` 统一模具与三组 `flags`、`namespace` 与 `nsproxy` 二级指针（解释 `init_nsproxy` 共享、K8s 同 Pod 共享 `struct net`、`PID` 多层编号数组、`docker exec` 与 `setns()`）、`docker run` 5 步真相与容器/VM 共享内核安全边界、`cgroups v2` 伪文件系统目录树与内存 OOM 137 / CPU Throttling / `pids.max` 三大内核拦截点，以及 Linux `rwx` / `capabilities`（含 `setcap`/`systemd`/`docker` 三种赋权示例）和 Node.js 容器两坑（`/proc/meminfo` 与 `os.availableParallelism()`）。4 题盲测中第 2、3、4.1 全部扎实通过，并补齐了容器共享内核逃逸面的安全边界。详见[隔离、权限与限额笔记](notes/F03-isolation-permissions-cgroups.md)。
-- **里程碑**：至此 **OS00 ~ OS08（全部 9 个基础到生产核心单元）理论主干已圆满收官**（OS09 xv6/改内核留作长期深造）。下一步可直接开启 **L 阶段（`libuv`）** 起高楼，或待本地 Linux 环境搭好后直接以完整真实应用（迷你高性能 HTTP/事件循环服务器或迷你 PM2）驱动实战固化。
+- 截至当日，**OS00 ~ OS08（全部 9 个基础到生产核心单元）理论主干已圆满收官**。
+
+## F03 当前进度（2026-12-14）
+
+- **OS09 起步准备（MIT `xv6-riscv`）**：克隆上游仓库至独立目录，固定 commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`（实测 `kernel/` 45 文件 5,794 行，含 4 个 `.S` 汇编合计 251 行；`user/` 5,085 行；`mkfs/` 258 行），厘清 RISC-V 最小够用规矩（`sd`/`ld`/`sp`/`ra`/`a0~a7`/`ecall`/`ret` 与 `satp`/`sepc`/`scause`），确定 OS09 三层推进目标：xv6 四条主线（`pipe`/`proc`+`swtch`/`trap`+`syscall`/`kalloc`+`vm`）及环境就绪后动手做 `trace` + COW 改造、精读 Linux `fs/eventpoll.c` 与 `kernel/fork.c`、以及黑盒生产故障诊断。
+- **OS00 ~ OS08 全 9 章地毯式间隔复习闭环**（均为口头推演与闭卷校验）：
+  - **OS07 / OS08 复盘（90 分）**：持续计时器零窗口探测、`CLOSE_WAIT` 代码漏关、`LISTEN`/`ESTAB` `Recv-Q`、`RST`、`clone`/`nsproxy` 与容器共享内核全部通过；补牢 `MTU 1500 - IP 20 - TCP 20 = MSS 1460`（衔接以太网数据链路层 CSMA/CD 帧长上限）。
+  - **OS03 虚拟内存深度翻新 + 闭卷复测（78 分 → 补齐两硬点闭环）**：以“4 层按需新建文件夹树（$512^4 \times 4\text{ KB}=256\text{ TB}$）”彻底打通多级页表物理落地（1~3 级存下级表物理页号，第 4 级叶子 PTE 存数据物理页首地址 + 权限位）、`8296` 实算走树 `/0/0/0/2 + 104`、4 KB 物理页批发 vs `malloc`/Slab 零售、`malloc`/`mmap` 5 步懒分配流水线、物理页空闲仓库 `freelist`/`struct page` 引用计数与动态搬家（Swap/COW/Compaction），并攻克 12-02 遗留的 `mmap` 偏移边界（`p[100]` 对应第 4197 字节、`p[5000]` 越界）和 Page Cache 已在内存仍需小缺页补表、硬件只认 `W=0` 只读位触发写保护缺页再由内核执行 COW 两处细节。
+  - **OS00 / OS01 隔 21~42 天冷测（82 分）**：特权级切换 ≠ 线程切换、`dup` `ABCX` vs 独立 `open` `XBC`、`exec` 替换原因、`SIGTERM` vs `SIGKILL` 全部满分；纠偏普通缓冲 `write` 进 Page Cache 不触发 DMA 阻塞、`fork` 父拿子 PID 子拿 `0`、`exec` 后 PID 不变、僵尸进程耗尽 PID 池而非 fd。
+  - **OS04 并发同步 + OS05 文件系统 WAL 隔 12 天冷测（58 分，已全量补牢）**：`rm` 目录项/硬链接/fd 引用计数、`tickets` 非逻辑原子原因、先 `P` 后 `lock` 防死锁全对；补齐互斥锁/CAS 修法、`pthread_cond_wait` 醒来自动重上锁与 `while` 防抢空/虚假唤醒、统一加锁顺序破死锁、优先级反转与优先级继承、`fsync` 文件与父目录、以及 WAL 写前日志 3 步提交重放机制。
+- 详见 [内存同步与文件系统笔记](notes/F03-memory-and-filesystems.md) 与 [进程与调度笔记](notes/F03-process-scheduling.md)。下一步正式进入 **OS09 `xv6-riscv` 源码解剖**（从 `vm.c` `walk()` 或 `pipe.c` 切入），明天顺手 2 分钟复测今日 3 处补牢点。
 
 ## 训练日志
 
@@ -207,3 +217,4 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 | 2026-12-09 | F03 OS06 理论收尾 | 推演内核缓冲、短读写、O_NONBLOCK、EPOLLOUT 与背压、LT/ET、Node Stream.pipe 与三种 pipe、epoll 拒收普通文件及 DMA 链路、poll/epoll 对象归属、eventfd 跨线程唤醒与就绪/完成模型对照；阅读非阻塞 epoll C 示例并完成 4 题盲测对比 | 纠正无背压致 OOM、全非阻塞唯一休眠点为 epoll_wait、普通文件有 Page Cache 与 EPERM 原因；巩固 O_NONBLOCK 命名、fd 等待队列归属及 eventfd 同步唤醒链路 | 进入 OS07 网络路径（TCP） |
 | 2026-12-10 | F03 巩固复习 + OS07 TCP（一） | 完成 poll/epoll 6 题专项闭卷自测（补答后 90~92 分）与 Linux 进程/线程内核结构补录；推进 OS07 前两小步：TCP 首部 5 行默写通过、三次握手双队列、四次挥手与 CLOSE_WAIT/TIME_WAIT | 拆清 poll 中断与目标线程下半段（PCB+schedule）、LT EOF 状态位、多进程先 fork 再建 epoll、无全局共享栈；纠正 TCP 第 3 次握手为 SYN=0/ACK=1、PSH 与 URG 区别、仅主动关闭方进 TIME_WAIT | OS07 第 ③ 小步（滑动窗口流量控制与拥塞控制） |
 | 2026-12-11 | F03 间隔复习 + OS07 & OS08 理论收官 | 上午间隔复习 TCP/poll/epoll/IPC 均 92~100 分通关；完成 OS07 后两小步及 5 题闭卷（72 分）；接着完成 OS08（clone、namespace/nsproxy/setns、cgroups v2、capabilities、容器两坑）及 4 题复盘；OS00~OS08 核心理论全部闭合 | OS07 纠偏 MTU=1500/纯 ACK 不重传/海量 CLOSE_WAIT 与 TIME_WAIT/ss Recv-Q/RST；OS08 拆清 clone 三组开关、nsproxy 二级指针与容器共享内核安全边界 | 开启 L 阶段（libuv）或本地 Linux 完整真实应用实战 |
+| 2026-12-14 | F03 全章间隔复习 + OS03 虚拟内存翻新 + OS09 起步 | 完成 OS07/08（90 分）、OS00/01（82 分）、OS04/05（58 分）全 9 章闭卷扫盲；彻底翻新 OS03 虚拟内存（4 级树物理落地、`8296` 走树、5 步懒分配、空闲页仓库与动态搬家，复测 78 分）；克隆固定版 `xv6-riscv`（`fa2ddcb7`）并定好 OS09 三大目标 | 攻克 mmap 边界与多级页表叶子映射；补牢 Page Cache 小缺页、COW 硬件只认 W=0、fork 返回值与僵尸占 PID、cond_wait while 重查、统一锁序/优先级继承与 WAL 3 步重放 | 2 分钟复测今日 3 处补牢点，正式解剖 `xv6-riscv` `vm.c` `walk()` 与 `pipe.c` |

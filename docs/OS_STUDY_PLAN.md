@@ -1,7 +1,7 @@
 # F03：操作系统深入学习主线
 
-更新日期：2026-12-11。
-状态：F02 已通过验收。F03 已验证系统调用、文件描述符与线程同步的单项实验，**OS00–OS08 全部 9 个核心单元理论主干已圆满完结**（含 `poll`/`epoll`/IPC/TCP/容器隔离复盘与闭卷自检；OS09 xv6/内核修改留作长期深造）。
+更新日期：2026-12-14。
+状态：F02 已通过验收。F03 已验证系统调用、文件描述符与线程同步的单项实验，**OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与全覆盖间隔复盘**（2026-12-14 重点翻新虚拟内存多级页表/缺页/懒分配，并补齐 OS00/01/04/05 遗忘细节）；**OS09 已克隆固定版 MIT `xv6-riscv`（`fa2ddcb7`）并明确三层推进目标**。
 
 ## 目标与范围
 
@@ -69,4 +69,4 @@
 
 进程与调度以课堂讲解和习题为主，见 [进程与调度笔记](../notes/F03-process-scheduling.md)。线程同步已完成计数器、任务领取、条件变量与线程池关闭的单项验证。虚拟内存已学主干，文件系统已讲到写回、日志恢复、fsync 与同目录原子替换的持久化边界。见[同步、虚拟内存与文件系统笔记](../notes/F03-memory-and-filesystems.md)。
 
-当前 **OS00–OS08 全部 9 个核心单元理论主干已圆满闭合**，最新完成 OS07 网络路径（TCP）全套与 OS08 隔离、权限与限额（`clone`、`namespace`/`nsproxy`/`setns`、`cgroups v2`、`capabilities` 与容器原理）。下一阶段可在本地 Linux 环境搭好后以完整真实应用驱动实战固化，并正式开启 **L 阶段（`libuv`）**。见[OS08 隔离、权限与限额笔记](../notes/F03-isolation-permissions-cgroups.md)与[OS07 TCP 网络路径笔记](../notes/F03-tcp-handshake-teardown.md)。
+当前 **OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与全覆盖间隔复盘**（2026-12-14 完成 OS03 虚拟内存深度翻新以及 OS00/01/04/05/07/08 闭卷补漏），并已克隆固定版 `xv6-riscv`（commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`）开启 **OS09**（目标：解剖 `pipe`/`proc`/`trap`/`vm` 四条核心主线 + 环境就绪后做 `trace`/COW 改造 + 精读 Linux `eventpoll`/`fork` 路径 + 生产故障诊断）。详见[内存同步与文件系统笔记](../notes/F03-memory-and-filesystems.md)、[进程与调度笔记](../notes/F03-process-scheduling.md)与[隔离、权限与限额笔记](../notes/F03-isolation-permissions-cgroups.md)。

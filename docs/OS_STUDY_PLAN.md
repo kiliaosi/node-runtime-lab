@@ -69,4 +69,4 @@
 
 进程与调度以课堂讲解和习题为主，见 [进程与调度笔记](../notes/F03-process-scheduling.md)。线程同步已完成计数器、任务领取、条件变量与线程池关闭的单项验证。虚拟内存已学主干，文件系统已讲到写回、日志恢复、fsync 与同目录原子替换的持久化边界。见[同步、虚拟内存与文件系统笔记](../notes/F03-memory-and-filesystems.md)。
 
-当前 **OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与全覆盖间隔复盘**（2026-12-14 完成 OS03 虚拟内存深度翻新以及 OS00/01/04/05/07/08 闭卷补漏），并已克隆固定版 `xv6-riscv`（commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`）开启 **OS09**（目标：解剖 `pipe`/`proc`/`trap`/`vm` 四条核心主线 + 环境就绪后做 `trace`/COW 改造 + 精读 Linux `eventpoll`/`fork` 路径 + 生产故障诊断）。详见[内存同步与文件系统笔记](../notes/F03-memory-and-filesystems.md)、[进程与调度笔记](../notes/F03-process-scheduling.md)与[隔离、权限与限额笔记](../notes/F03-isolation-permissions-cgroups.md)。
+当前 **OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与全覆盖间隔复盘**（2026-12-14 完成 OS03 虚拟内存深度翻新以及 OS00/01/04/05/07/08 闭卷补漏），并已克隆固定版 `xv6-riscv`（commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`）正式开启 **OS09 源码解剖**（已完成第 1 站 `kalloc.c` 与 `spinlock.c` 逐行拆解，后续继续 `pipe.c`/`vm.c`/`proc.c`/`trap.c` 及环境就绪后的 `trace`/COW 改造与生产故障诊断）。详见[OS09 xv6 物理页分配与自旋锁笔记](../notes/OS09-xv6-kalloc-and-spinlock.md)、[内存同步与文件系统笔记](../notes/F03-memory-and-filesystems.md)与[进程与调度笔记](../notes/F03-process-scheduling.md)。

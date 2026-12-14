@@ -7,7 +7,7 @@
 - [x] F00 环境、编译与证据链
 - [x] F01 C 最小集
 - [x] F02 C++ 最小集
-- [~] F03 操作系统深入学习主线（OS00~OS08 全 9 章理论已完结并完成全覆盖间隔复盘，OS00/OS04 单项实验已验证；已克隆 `xv6-riscv` 开启 OS09 源码阅读准备）
+- [~] F03 操作系统深入学习主线（OS00~OS08 全 9 章理论已完结并完成全覆盖间隔复盘，OS00/OS04 单项实验已验证；OS09 已进入 `xv6-riscv` 源码解剖，读通 `kalloc.c` 与 `spinlock.c`）
 - [ ] F-GATE 基础闸门
 
 ## L：libuv API
@@ -186,7 +186,8 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
   - **OS03 虚拟内存深度翻新 + 闭卷复测（78 分 → 补齐两硬点闭环）**：以“4 层按需新建文件夹树（$512^4 \times 4\text{ KB}=256\text{ TB}$）”彻底打通多级页表物理落地（1~3 级存下级表物理页号，第 4 级叶子 PTE 存数据物理页首地址 + 权限位）、`8296` 实算走树 `/0/0/0/2 + 104`、4 KB 物理页批发 vs `malloc`/Slab 零售、`malloc`/`mmap` 5 步懒分配流水线、物理页空闲仓库 `freelist`/`struct page` 引用计数与动态搬家（Swap/COW/Compaction），并攻克 12-02 遗留的 `mmap` 偏移边界（`p[100]` 对应第 4197 字节、`p[5000]` 越界）和 Page Cache 已在内存仍需小缺页补表、硬件只认 `W=0` 只读位触发写保护缺页再由内核执行 COW 两处细节。
   - **OS00 / OS01 隔 21~42 天冷测（82 分）**：特权级切换 ≠ 线程切换、`dup` `ABCX` vs 独立 `open` `XBC`、`exec` 替换原因、`SIGTERM` vs `SIGKILL` 全部满分；纠偏普通缓冲 `write` 进 Page Cache 不触发 DMA 阻塞、`fork` 父拿子 PID 子拿 `0`、`exec` 后 PID 不变、僵尸进程耗尽 PID 池而非 fd。
   - **OS04 并发同步 + OS05 文件系统 WAL 隔 12 天冷测（58 分，已全量补牢）**：`rm` 目录项/硬链接/fd 引用计数、`tickets` 非逻辑原子原因、先 `P` 后 `lock` 防死锁全对；补齐互斥锁/CAS 修法、`pthread_cond_wait` 醒来自动重上锁与 `while` 防抢空/虚假唤醒、统一加锁顺序破死锁、优先级反转与优先级继承、`fsync` 文件与父目录、以及 WAL 写前日志 3 步提交重放机制。
-- 详见 [内存同步与文件系统笔记](notes/F03-memory-and-filesystems.md) 与 [进程与调度笔记](notes/F03-process-scheduling.md)。下一步正式进入 **OS09 `xv6-riscv` 源码解剖**（从 `vm.c` `walk()` 或 `pipe.c` 切入），明天顺手 2 分钟复测今日 3 处补牢点。
+- **OS09 源码首战破冰（MIT `xv6-riscv` commit `fa2ddcb7`）**：完整逐行读通 [kalloc.c](notes/OS09-xv6-kalloc-and-spinlock.md)（物理内存布局 `KERNBASE~end~PHYSTOP`、`kernel.ld` `PROVIDE(end = .)` 链接期锚点与 `extern char end[]`、`PGROUNDUP` 对齐、`defs.h` 总声明表、零额外开销空闲单链表及 `memset` 填 `1`/`5` 放锁外）与 `spinlock.c`（多核 4 帧抢锁、`amoswap` 硬件原子指令作为所有上层锁的地基、`push_off`/`pop_off` 仅关本核中断防自死锁、自旋锁 vs 睡眠锁选型分水岭）；顺手打通单/双缓冲 I/O 流水线资源互斥、稳态瓶颈与首尾排空边界（并沉淀书面表述）。
+- 详见 [OS09 xv6 物理页分配与自旋锁笔记](notes/OS09-xv6-kalloc-and-spinlock.md)、[内存同步与文件系统笔记](notes/F03-memory-and-filesystems.md) 与 [进程与调度笔记](notes/F03-process-scheduling.md)。下一步：先花 2 分钟复测今日 3 处补牢点，再继续 OS09 第 1~2 站（`pipe.c` 或 `vm.c` `walk()`）。
 
 ## 训练日志
 
@@ -217,4 +218,4 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 | 2026-12-09 | F03 OS06 理论收尾 | 推演内核缓冲、短读写、O_NONBLOCK、EPOLLOUT 与背压、LT/ET、Node Stream.pipe 与三种 pipe、epoll 拒收普通文件及 DMA 链路、poll/epoll 对象归属、eventfd 跨线程唤醒与就绪/完成模型对照；阅读非阻塞 epoll C 示例并完成 4 题盲测对比 | 纠正无背压致 OOM、全非阻塞唯一休眠点为 epoll_wait、普通文件有 Page Cache 与 EPERM 原因；巩固 O_NONBLOCK 命名、fd 等待队列归属及 eventfd 同步唤醒链路 | 进入 OS07 网络路径（TCP） |
 | 2026-12-10 | F03 巩固复习 + OS07 TCP（一） | 完成 poll/epoll 6 题专项闭卷自测（补答后 90~92 分）与 Linux 进程/线程内核结构补录；推进 OS07 前两小步：TCP 首部 5 行默写通过、三次握手双队列、四次挥手与 CLOSE_WAIT/TIME_WAIT | 拆清 poll 中断与目标线程下半段（PCB+schedule）、LT EOF 状态位、多进程先 fork 再建 epoll、无全局共享栈；纠正 TCP 第 3 次握手为 SYN=0/ACK=1、PSH 与 URG 区别、仅主动关闭方进 TIME_WAIT | OS07 第 ③ 小步（滑动窗口流量控制与拥塞控制） |
 | 2026-12-11 | F03 间隔复习 + OS07 & OS08 理论收官 | 上午间隔复习 TCP/poll/epoll/IPC 均 92~100 分通关；完成 OS07 后两小步及 5 题闭卷（72 分）；接着完成 OS08（clone、namespace/nsproxy/setns、cgroups v2、capabilities、容器两坑）及 4 题复盘；OS00~OS08 核心理论全部闭合 | OS07 纠偏 MTU=1500/纯 ACK 不重传/海量 CLOSE_WAIT 与 TIME_WAIT/ss Recv-Q/RST；OS08 拆清 clone 三组开关、nsproxy 二级指针与容器共享内核安全边界 | 开启 L 阶段（libuv）或本地 Linux 完整真实应用实战 |
-| 2026-12-14 | F03 全章间隔复习 + OS03 虚拟内存翻新 + OS09 起步 | 完成 OS07/08（90 分）、OS00/01（82 分）、OS04/05（58 分）全 9 章闭卷扫盲；彻底翻新 OS03 虚拟内存（4 级树物理落地、`8296` 走树、5 步懒分配、空闲页仓库与动态搬家，复测 78 分）；克隆固定版 `xv6-riscv`（`fa2ddcb7`）并定好 OS09 三大目标 | 攻克 mmap 边界与多级页表叶子映射；补牢 Page Cache 小缺页、COW 硬件只认 W=0、fork 返回值与僵尸占 PID、cond_wait while 重查、统一锁序/优先级继承与 WAL 3 步重放 | 2 分钟复测今日 3 处补牢点，正式解剖 `xv6-riscv` `vm.c` `walk()` 与 `pipe.c` |
+| 2026-12-14 | F03 全章间隔复习 + OS03 虚拟内存翻新 + OS09 首战破冰 | 完成 OS07/08（90 分）、OS00/01（82 分）、OS04/05（58 分）全 9 章闭卷扫盲；彻底翻新 OS03 虚拟内存（复测 78 分）；克隆固定版 `xv6-riscv`（`fa2ddcb7`），完整读通 `kalloc.c` 与 `spinlock.c` 并补单/双缓冲流水线辨析；新增 OS09 第一篇笔记 | 攻克 mmap 边界与多级页表叶子映射；拆透 `kernel.ld` `end` 锚点、零开销空闲链表、硬件原子指令与 `push_off` 关本核中断防自死锁；补牢 Page Cache 小缺页、COW `W=0`、fork/僵尸、cond_wait `while`、统一锁序/优先级继承与 WAL 3 步重放 | 2 分钟复测今日 3 处补牢点，继续解剖 `xv6-riscv` `pipe.c` 与 `vm.c` `walk()` |

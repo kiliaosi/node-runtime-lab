@@ -102,6 +102,6 @@ cmake --build .\build\toolchain-smoke-win --config Debug
 
 ## 当前起点
 
-截至 2026-12-14，F00、F01、F02 已通过本阶段验收，**F03 的 OS00–OS08（全部 9 个核心单元）理论主干已完成学习与全覆盖地毯式间隔复盘**（OS00/OS04 单项实验已验证；最新于 12-14 深度翻新 OS03 虚拟内存多级页表/缺页/物理页管理，完成 OS00/01/04/05/07/08 全章复习补漏），并已克隆固定版 `xv6-riscv`（commit `fa2ddcb7`）正式开启 **OS09 源码解剖**（已完成 `kalloc.c` 物理页分配器与 `spinlock.c` 多核自旋锁逐行拆解）。
+截至 2026-12-15，F00、F01、F02 已通过本阶段验收，**F03 的 OS00–OS08（全部 9 个核心单元）理论主干已完成学习与全覆盖间隔复盘**（OS00/OS04 单项实验已验证），**OS09（固定版 `xv6-riscv` commit `fa2ddcb7`）已逐行啃穿 `kalloc.c` 物理页分配器、`spinlock.c` 多核自旋锁与 `vm.c` 3 级页表 `walk()`/`mappages()`（92 分闭卷验收）**。
 
-下一步继续推进 **OS09（`pipe.c` → `vm.c` → `proc.c`/`swtch.S` → `trap.c` + 环境就绪后动手做 `trace`/COW 改造 + 精读 Linux `eventpoll`/`fork` 路径 + 生产故障诊断）**，并结合完整真实应用实战或开启 **L 阶段（`libuv`）**。见 [OS09 xv6 物理页分配与自旋锁笔记](notes/OS09-xv6-kalloc-and-spinlock.md)、[OS03/04/05 内存同步与文件系统笔记](notes/F03-memory-and-filesystems.md) 和 [课程进度](PROGRESS.md)。
+下一步收尾 `vm.c` `uvmcopy()` 后继续推进 **OS09（`pipe.c` → `proc.c`/`swtch.S` → `trap.c` + 环境就绪后动手做 `trace`/COW 改造 + 精读 Linux `eventpoll`/`fork` 路径 + 生产故障诊断）**，并结合完整真实应用实战或开启 **L 阶段（`libuv`）**。见 [OS09（二）3 级页表笔记](notes/OS09-xv6-vm-walk-mappages.md)、[OS09（一）物理页分配与自旋锁笔记](notes/OS09-xv6-kalloc-and-spinlock.md) 和 [课程进度](PROGRESS.md)。

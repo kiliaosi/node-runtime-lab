@@ -1,7 +1,7 @@
 # F03：操作系统深入学习主线
 
-更新日期：2026-12-15。
-状态：F02 已通过验收。F03 已验证系统调用、文件描述符与线程同步的单项实验，**OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与间隔复盘**；**OS09（固定版 MIT `xv6-riscv` commit `fa2ddcb7`）已彻底啃穿 `kalloc.c`、`spinlock.c` 以及 `vm.c` 核心 `walk()` / `mappages()`（92 分闭卷验收）**。
+更新日期：2026-12-16。
+状态：F02 已通过验收。F03 已验证系统调用、文件描述符与线程同步的单项实验，**OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与间隔复盘**；**OS09（固定版 MIT `xv6-riscv` commit `fa2ddcb7`）已完整毕业内存管理（`kalloc.c` + `vm.c` 全套），并读通 `spinlock.c`、`pipe.c` 及 `proc.c` `sleep`/`wakeup` 并发机制**。
 
 ## 目标与范围
 
@@ -69,4 +69,4 @@
 
 进程与调度以课堂讲解和习题为主，见 [进程与调度笔记](../notes/F03-process-scheduling.md)。线程同步已完成计数器、任务领取、条件变量与线程池关闭的单项验证。虚拟内存已学主干，文件系统已讲到写回、日志恢复、fsync 与同目录原子替换的持久化边界。见[同步、虚拟内存与文件系统笔记](../notes/F03-memory-and-filesystems.md)。
 
-当前 **OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与全覆盖间隔复盘**，**OS09（固定版 `xv6-riscv` commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`）已啃穿 `kalloc.c` 物理页分配器、`spinlock.c` 多核自旋锁及 `vm.c` 3 级页表 `walk()` / `mappages()`（92 分闭卷通关）**，下一步收尾 `uvmcopy()` 后继续 `pipe.c`/`proc.c`/`trap.c` 及环境就绪后的 `trace`/COW 改造与生产故障诊断。详见[OS09（二）3 级页表 walk 与 mappages 笔记](../notes/OS09-xv6-vm-walk-mappages.md)、[OS09（一）物理页分配与自旋锁笔记](../notes/OS09-xv6-kalloc-and-spinlock.md)与[内存同步与文件系统笔记](../notes/F03-memory-and-filesystems.md)。
+当前 **OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与全覆盖间隔复盘**，**OS09（固定版 `xv6-riscv` commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`）已完整毕业内存管理（`kalloc.c` + `vm.c` 全生命周期，含 100 分复测与 COW 改造蓝图）并读通 `spinlock.c`、`pipe.c` 及 `proc.c` `sleep`/`wakeup` 防丢失唤醒**，下一步进入 OS09 第 3 站（`proc.h` + `swtch.S` 38 行上下文切换 + `scheduler`/`fork`）与第 4 站（`trampoline.S`/`trap.c`/`syscall.c`），环境就绪后动手完成 `trace`/COW 改造与生产故障诊断。详见[OS09（三）管道与阻塞唤醒笔记](../notes/OS09-xv6-pipe-and-sleep.md)、[OS09（二）3 级页表与内存管理笔记](../notes/OS09-xv6-vm-walk-mappages.md)与[OS09（一）物理页分配与自旋锁笔记](../notes/OS09-xv6-kalloc-and-spinlock.md)。

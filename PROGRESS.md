@@ -7,7 +7,7 @@
 - [x] F00 环境、编译与证据链
 - [x] F01 C 最小集
 - [x] F02 C++ 最小集
-- [~] F03 操作系统深入学习主线（OS00~OS08 全 9 章理论已完结并完成间隔复盘，OS00/OS04 单项实验已验证；OS09 `xv6-riscv` 已读通 `kalloc.c`、`spinlock.c` 与 `vm.c` `walk`/`mappages` 并通过 92 分闭卷验收）
+- [~] F03 操作系统深入学习主线（OS00~OS08 全 9 章理论已完结；OS09 `xv6-riscv` 已完整毕业内存管理 `kalloc.c`+`vm.c`、读通 `spinlock.c`、`pipe.c` 与 `proc.c` `sleep`/`wakeup` 防丢失唤醒）
 - [ ] F-GATE 基础闸门
 
 ## L：libuv API
@@ -188,15 +188,23 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
   - **OS04 并发同步 + OS05 文件系统 WAL 隔 12 天冷测（58 分，已全量补牢）**：`rm` 目录项/硬链接/fd 引用计数、`tickets` 非逻辑原子原因、先 `P` 后 `lock` 防死锁全对；补齐互斥锁/CAS 修法、`pthread_cond_wait` 醒来自动重上锁与 `while` 防抢空/虚假唤醒、统一加锁顺序破死锁、优先级反转与优先级继承、`fsync` 文件与父目录、以及 WAL 写前日志 3 步提交重放机制。
 - **OS09 源码首战破冰（MIT `xv6-riscv` commit `fa2ddcb7`）**：完整逐行读通 [kalloc.c](notes/OS09-xv6-kalloc-and-spinlock.md) 与 `spinlock.c`；顺手打通单/双缓冲 I/O 流水线资源互斥、稳态瓶颈与首尾排空边界。
 
-## F03 当前进度（2026-12-15）
+## F03 阶段记录（2026-12-15）
 
 - **上午 4 题回炉复测（60 / 100）**：昨日补牢的 `pthread_cond_wait` 睡前解锁/醒来重上锁、全局统一加锁顺序、WAL `COMMIT` 前后断电恢复全部满分焊牢；补齐遗忘项（`cond_wait` `while` 防抢空/虚假唤醒、优先级反转与继承、`kalloc` 空闲页前 8 字节存 `next` 与 `push_off` 防自死锁）。
 - **`kalloc.c` 与 `spinlock.c` 深度补遗**：独立推导出头插法开机后从 `PHYSTOP` 末尾倒着往 `end` 分配；厘清 `(struct run *)pa` 视角转换与 `p += 4096` 步长契约、表头 `kmem` 在 `end` 前 `.bss` 而节点在 `end` 后空闲页、`PHYSTOP` 宏常量与裸机地址本质、以及 `push_off()` 靠 `csrrc` 关 `sstatus.SIE` 硬件电闸与内核态/用户态中断现场存放位置。详见 [OS09（一）笔记](notes/OS09-xv6-kalloc-and-spinlock.md)。
-- **OS09 核心攻坚：`vm.c`（`walk` + `mappages`）全部打通并通过 92 / 100 闭卷验收**：
-  - 彻底啃穿 `PX(level, va)` 宏展开（`0x1FF` 砍高位 + 右移砍低位，从高位向低位 `1GB/2MB/4KB` 切分）、`VA`/`PA`/`PTE` 辨析、`PA2PTE`/`PTE2PA`（拿真实地址 `0x80026000 → 0x20009801 → 0x80026000` 全程验算）、RISC-V PTE 低 10 位开关（`V/R/W/X/U/G/A/D/RSW`）与非叶子（`V=1, R=W=X=0`）vs 叶子（`V=1, R|W|X!=0`）身份区分；
-  - 结合可视化分步动画打通 `walk()`（只循环 `level=2→1` 回填前两级中继目录、`if` 内隐式切换 `pagetable` 游标、`memset` 洗掉 `kalloc` 垃圾 `5`、返回 L0 叶子 8 字节格子指针）与 `mappages()`（专门填第 3 级 L0 空叶子、连续多页同步推进 `a` 与 `pa`），并对照 Linux 5 级展开路径与内核 `panic` Fail-Fast 边界；
-  - 3 题闭卷验收稳拿 **92 / 100**（Q1、Q3 满分；Q2 逻辑满分，已按“右边悬崖”口诀纠偏 `>>`/`<<` 符号方向）。详见 [OS09（二）笔记](notes/OS09-xv6-vm-walk-mappages.md)。
-- 下一步：收尾 `vm.c` 的 `uvmcopy()`（原版 `fork` 全量页表复制，直接铺垫 COW 改造），随后进入零位运算的 `pipe.c` 或 `proc.c` + `swtch.S`。
+- **OS09 核心攻坚：`vm.c`（`walk` + `mappages`）全部打通并通过 92 / 100 闭卷验收**。详见 [OS09（二）笔记](notes/OS09-xv6-vm-walk-mappages.md)。
+
+## F03 当前进度（2026-12-16）
+
+- **上午 3 题闪电热身复测：100 / 100 满分通关**：`PA2PTE`/`PTE2PA` 移位方向、`walk`/`mappages` 分工、`cond_wait while` 防抢空、`push_off` 防同锁中断压死内核栈底任务全部一字不差通过。
+- **OS09 `xv6-riscv` 内存管理（`kalloc.c` + `vm.c`）正式 100% 毕业**（纯源码逐行拆解）：
+  - 读通 `uvmcopy()` 并独立推导出 MIT 6.S081 COW Fork 改造三要素（删 `kalloc`/`memmove` 共享 `pa`、父子清 `PTE_W=0` + 借 `RSW` 设 `PTE_COW=1`、`kalloc.c` 加物理页引用计数 `refcnt[]`）；
+  - 读通 `uvmunmap(..., do_free)` + `freewalk()` + `uvmfree()` 拆树回收闭环，拆清为何拆成两步（`proc_freepagetable` 对 `TRAMPOLINE` 共享页须传 `do_free=0` 仅解绑不释放，同时以 `panic("freewalk: leaf")` 充当防泄漏安检门）；
+  - 读通 `kvmmake()` + `kvminithart()` 与 `main.c` `kinit → kvminit → kvminithart` 顺序：拆清 `etext` 代码段/数据段权限分离（`R|X` vs `R|W`），理解 `w_satp` 合闸后连内核自身访存也须查页表，故 `end~PHYSTOP` 128 MB 开机即 1:1 映射全权交由内核托管。详见 [OS09（二）笔记](notes/OS09-xv6-vm-walk-mappages.md)。
+- **OS09 攻克 `pipe.c` 全篇与 `proc.c` 阻塞唤醒防丢失机制**：
+  - 读通 `pipealloc`（复习二级指针 `**` 修改调用方指针 + `goto bad` 回滚）、`piperead`（EOF/短读/`copyout`）、`pipewrite`（循环写满休眠/`copyin`）与 `pipeclose`（双端关光时先放锁再 `kfree`）；
+  - 深度推演 `sleep_prepare` → `release(&pi->lock)` → `sleep()` 防丢失唤醒（Lost Wakeup），且学生独立敏锐抓出“`sleep()` 检查 `p->chan != 0` 后到 `SLEEPING` 前若被打断/摘牌”的并发漏洞，对照 `proc.c:562-595` 真源码印证 `p->lock` 自旋锁一锁双杀（本核 `push_off` + 核间互斥直到 `scheduler()` 代放锁），并对比 `xv6` 全表扫 `proc[64]` 与 Linux 资源专属 `wait_queue` 的演进。详见 [OS09（三）笔记](notes/OS09-xv6-pipe-and-sleep.md)。
+- 下一步：进入 **OS09 第 3 站（进程调度与 38 行上下文切换：`proc.h` + `swtch.S` + `proc.c` `fork`/`scheduler`/`sched`）**。
 
 ## 训练日志
 
@@ -229,3 +237,4 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 | 2026-12-11 | F03 间隔复习 + OS07 & OS08 理论收官 | 上午间隔复习 TCP/poll/epoll/IPC 均 92~100 分通关；完成 OS07 后两小步及 5 题闭卷（72 分）；接着完成 OS08（clone、namespace/nsproxy/setns、cgroups v2、capabilities、容器两坑）及 4 题复盘；OS00~OS08 核心理论全部闭合 | OS07 纠偏 MTU=1500/纯 ACK 不重传/海量 CLOSE_WAIT 与 TIME_WAIT/ss Recv-Q/RST；OS08 拆清 clone 三组开关、nsproxy 二级指针与容器共享内核安全边界 | 开启 L 阶段（libuv）或本地 Linux 完整真实应用实战 |
 | 2026-12-14 | F03 全章间隔复习 + OS03 虚拟内存翻新 + OS09 首战破冰 | 完成 OS07/08（90 分）、OS00/01（82 分）、OS04/05（58 分）全 9 章闭卷扫盲；彻底翻新 OS03 虚拟内存（复测 78 分）；克隆固定版 `xv6-riscv`（`fa2ddcb7`），完整读通 `kalloc.c` 与 `spinlock.c` 并补单/双缓冲流水线辨析；新增 OS09 第一篇笔记 | 攻克 mmap 边界与多级页表叶子映射；拆透 `kernel.ld` `end` 锚点、零开销空闲链表、硬件原子指令与 `push_off` 关本核中断防自死锁；补牢 Page Cache 小缺页、COW `W=0`、fork/僵尸、cond_wait `while`、统一锁序/优先级继承与 WAL 3 步重放 | 2 分钟复测今日 3 处补牢点，继续解剖 `xv6-riscv` `pipe.c` 与 `vm.c` `walk()` |
 | 2026-12-15 | OS09 `xv6-riscv` 内存管理攻坚（`kalloc`/`spinlock` 补遗 + `vm.c` `walk`/`mappages`） | 上午 4 题回炉复测（60 分，焊牢 `cond_wait` 解/加锁、锁序与 WAL）；补遗 `kalloc` 倒序分配/`(struct run *)pa`/`PHYSTOP`/`csrrc` 关中断与中断栈存放；彻底啃通 `vm.c` `walk()` 与 `mappages()` 并通过闭卷验收（92 分），新增 OS09 第二篇笔记 | 攻克 `PX`/`PA2PTE`/`PTE2PA`、10 位 PTE 开关、非叶子 vs 叶子身份区分与 `walk` 返回格子指针分工；纠偏 `>>`/`<<` 移位符号方向；厘清内核 `panic` Fail-Fast 边界 | 扫尾 `vm.c` `uvmcopy()`（为 COW 铺路），转入 `pipe.c` 或 `proc.c` + `swtch.S` |
+| 2026-12-16 | OS09 `vm.c` 毕业 + `pipe.c` & `sleep`/`wakeup` 并发深挖 | 上午 3 题闪电复测 **100 分满分**；读通 `uvmcopy`（推导 COW 三要素）、`uvmunmap`/`freewalk`/`kvmmake`/`kvminithart` 完成整个 `xv6` 内存管理毕业；读通 `pipe.c` 全篇与 `proc.c` `sleep_prepare`/`sleep`/`wakeup` 防丢失唤醒，新增 OS09 第三篇笔记 | 拆清 `etext` 权限分段、`w_satp` 启分页后内核自身访存亦须查页表、`do_free=0/1` 保护 `TRAMPOLINE`；复习二级指针；独立抓出 `sleep` 检查后竞态漏洞并用 `p->lock` 印证，对比 `xv6` 扫 64 格与 Linux `wait_queue` | 进入 OS09 第 3 站：`proc.h` + `swtch.S`（38 行切换）+ `proc.c` `fork`/`scheduler` |

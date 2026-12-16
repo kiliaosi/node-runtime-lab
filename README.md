@@ -102,6 +102,6 @@ cmake --build .\build\toolchain-smoke-win --config Debug
 
 ## 当前起点
 
-截至 2026-12-15，F00、F01、F02 已通过本阶段验收，**F03 的 OS00–OS08（全部 9 个核心单元）理论主干已完成学习与全覆盖间隔复盘**（OS00/OS04 单项实验已验证），**OS09（固定版 `xv6-riscv` commit `fa2ddcb7`）已逐行啃穿 `kalloc.c` 物理页分配器、`spinlock.c` 多核自旋锁与 `vm.c` 3 级页表 `walk()`/`mappages()`（92 分闭卷验收）**。
+截至 2026-12-16，F00、F01、F02 已通过本阶段验收，**F03 的 OS00–OS08（全部 9 个核心单元）理论主干已完成学习与间隔复盘**（OS00/OS04 单项实验已验证），**OS09（固定版 `xv6-riscv` commit `fa2ddcb7`）已完整毕业整个内存管理子系统（`kalloc.c` + `vm.c`，上午闪电复测 100 分），并读通 `spinlock.c`、`pipe.c` 与 `proc.c` `sleep`/`wakeup` 防丢失唤醒并发机制**。
 
-下一步收尾 `vm.c` `uvmcopy()` 后继续推进 **OS09（`pipe.c` → `proc.c`/`swtch.S` → `trap.c` + 环境就绪后动手做 `trace`/COW 改造 + 精读 Linux `eventpoll`/`fork` 路径 + 生产故障诊断）**，并结合完整真实应用实战或开启 **L 阶段（`libuv`）**。见 [OS09（二）3 级页表笔记](notes/OS09-xv6-vm-walk-mappages.md)、[OS09（一）物理页分配与自旋锁笔记](notes/OS09-xv6-kalloc-and-spinlock.md) 和 [课程进度](PROGRESS.md)。
+下一步进入 **OS09 第 3 站（`proc.h` + `swtch.S` 38 行上下文切换 + `proc.c` 调度器与 `fork`）→ 第 4 站（`trampoline.S` / `trap.c` / `syscall.c`）**，并在本地 Linux/QEMU 环境就绪后动手完成 `trace`/COW 改造、真实并发服务实战或开启 **L 阶段（`libuv`）**。见 [OS09（三）管道与阻塞唤醒笔记](notes/OS09-xv6-pipe-and-sleep.md)、[OS09（二）内存管理与 3 级页表笔记](notes/OS09-xv6-vm-walk-mappages.md) 和 [课程进度](PROGRESS.md)。

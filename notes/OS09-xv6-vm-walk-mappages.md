@@ -98,3 +98,37 @@ RISC-V Sv39 为 **3 级页表**（自顶向下编号为 `level = 2 → 1 → 0`�
 1. **循环次数与返回值（满分）**：准确答出 `level=2` 取 L1 页、`level=1` 取 L0 页故循环到 `1` 即可；`return &pagetable[PX(0, va)]` 返回 L0 叶子 8 字节格子的指针，便于外部访问和修改值。
 2. **`PA2PTE` 与 `PTE2PA` 细节（逻辑满分，已纠偏符号方向）**：每步丢弃位宽与补位逻辑全对，口误将 `>>` 与 `<<` 写反；已按“右边是悬崖：先 `>>` 推下悬崖丢尾巴，再 `<<` 往左腾位补 `0`”纠偏焊牢。
 3. **非叶子 vs 叶子节点区分（满分）**：准确答出非叶子转 PA 指下一级页表首地址、`V=1` 且权限全 `0`；叶子转 PA 指真实数据页首地址、`V=1` 且权限位至少有 1 位为 `1`。
+
+## 7. `vm.c` 下半场收官（2026-12-16）：`uvmcopy`、`uvmunmap`/`freewalk` 与开机 `kvminithart`
+
+> 2026-12-16 上午 3 题闪电复测（`PA2PTE`/`PTE2PA` 移位方向、`walk`/`mappages` 分工、`cond_wait while` 与 `push_off` 栈底死锁）**100 / 100 满分通关**，随后完成 `vm.c` 剩余全部核心逻辑阅读，`xv6` 内存管理模块正式收官。
+
+### 7.1 `uvmcopy()`（`vm.c:328-355`）与 MIT COW Fork 改造蓝图
+
+- 原版 `xv6` 故意未实现 COW，`uvmcopy(old, new, sz)` 逐页执行：`walk(old, i, 0)` → `PTE2PA` → `kalloc()` → `memmove(mem, pa, PGSIZE)` 全量拷贝 → `mappages(new, i, PGSIZE, mem, flags)`；中途内存耗尽则 `goto err` 调用 `uvmunmap` 全量回滚。
+- **后续动手改造 COW 的三要素**：
+  1. 删去 `kalloc()` 与 `memmove()`，直接将子进程映射到父进程原物理页 `pa`；
+  2. 对可写页将父子双方的 `PTE_W` 清 `0`（改只读骗硬件拦截写操作），同时借 RISC-V 留白位第 8 位（`RSW`）置 `PTE_COW = 1`；
+  3. 在 `kalloc.c` 为每块物理页新增引用计数 `refcnt[]`，共享时 `+1`，`kfree()` 时 `-1` 直至归零才真正归还 `freelist`。
+
+### 7.2 销毁回收分层：`uvmunmap` + `freewalk` + `uvmfree`
+
+- **`uvmunmap(pagetable, va, npages, do_free)`（`vm.c:223-243`）**：
+  - 使用 `walk(pagetable, a, 0)`（只查不建，避免拆表时误分配），遇到空目录或 `V=0` 直接 `continue`；
+  - `do_free = 1` 时先 `kfree(PTE2PA(*pte))` 归还底层 4 KB 物理页，`do_free = 0` 时不碰物理页；
+  - 无论 `do_free` 为何值，均执行 `*pte = 0` 擦除 L0 页表格子解绑。
+- **`freewalk(pagetable)`（`vm.c:295-310`）**：后序递归扫描 512 格，识别非叶子中继目录（`(pte & PTE_V) && (pte & (PTE_R | PTE_W | PTE_X)) == 0`）先递归拆子表，若发现残留有效叶子则 `panic("freewalk: leaf")`，最后在循环结束后才 `kfree(pagetable)` 归还自身（避免提前 `kfree` 触发 `memset(..., 1, 4096)` 抹掉子表地址）。
+- **为何拆成 `uvmunmap` + `freewalk` 两步（架构精髓，见 `proc.c:210-215` `proc_freepagetable`）**：
+  1. 并非所有叶子物理页都归进程独占——如 `TRAMPOLINE` 是全机共享的内核代码页，必须先用 `uvmunmap(..., do_free = 0)` 仅解绑不释放，私有用户页才在 `uvmfree` 里 `do_free = 1`；
+  2. 顺带白赚一道防内存泄漏安检门：凡漏清理的叶子都会被 `freewalk` 当场 `panic` 揪出。
+
+### 7.3 开机 1:1 内核映射与硬件启分页：`kvmmake` + `kvminithart`
+
+- **`etext` 与分段门禁（`vm.c:21-53` & `kernel.ld:20`）**：`etext` 为内核代码段结尾锚点。`kvmmake()` 通过 `kvmmap`（封装 `mappages`）按 1:1 恒等映射铺设内核页表：
+  - `[KERNBASE, etext)` 长度 `etext - KERNBASE`，权限 **`PTE_R | PTE_X`**（只读 + 可执行，防内核写 bug 破坏自身指令）；
+  - `[etext, PHYSTOP)` 长度 `PHYSTOP - etext`，权限 **`PTE_R | PTE_W`**（可读 + 可写，不可执行）；
+  - 外设 `UART0`/`VIRTIO0`/`PLIC`、`TRAMPOLINE` 与各进程内核栈一并映射。
+- **硬件分页开关铁律（`main.c:19-21`：`kinit → kvminit → kvminithart`）**：
+  - `kvminithart()` 通过 `w_satp(MAKE_SATP(kernel_pagetable))`（前后 `sfence_vma()` 冲刷 TLB）合上 CPU 硬件 MMU 分页总开关；
+  - **开关一合，全 CPU 所有访存——包括操作系统内核自己——统统必须过当前 `satp` 页表安检**！因此 `end ~ PHYSTOP` 整片 128 MB 物理内存开机即 100% 在内核页表里 1:1 映射并交由内核托管（全部页表仅占 66 页 = 264 KB），否则启分页后首次 `kalloc()` 读 `r->next` 便会内核态缺页崩溃。用户进程申请内存时，由内核从自己托管的 `kalloc` 池批页并登记到该进程独立的用户页表（置 `PTE_U = 1`）。
+

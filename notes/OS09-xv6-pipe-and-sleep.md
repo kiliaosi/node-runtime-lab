@@ -3,7 +3,7 @@
 整理日期：2026-12-16。  
 状态：纯源码逐行拆解与多核并发竞态推演（已读通 `pipe.c` 全部 143 行及 `proc.c` 中 `sleep_prepare`/`sleep`/`wakeup`）；尚未在 Linux/QEMU 中编译或 GDB 实测。
 
-- **固定上游源码基线**：[MIT xv6-riscv](https://github.com/mit-pdos/xv6-riscv) commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`，覆盖 `kernel/pipe.c`（L1–143）与 `kernel/proc.c`（L546–595）。
+- **源码学习仓库**：[xv6-riscv（个人 Fork）](https://github.com/kiliaosi/xv6-riscv)（fork 自官方 [MIT xv6-riscv](https://github.com/mit-pdos/xv6-riscv)，上游基线 commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`，覆盖 `kernel/pipe.c`（L1–143）与 `kernel/proc.c`（L546–595））。
 
 ## 1. `struct pipe` 与 `pipealloc()`：零位运算纯 C 创建管道
 

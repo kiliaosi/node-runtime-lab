@@ -3,7 +3,7 @@
 整理日期：2026-12-14。  
 状态：纯源码逐行阅读与机制推演（已完整读通 `kalloc.c` 与 `spinlock.c`）；尚未在 Linux/QEMU 中编译或 GDB 实测。
 
-- **固定上游源码基线**：[MIT xv6-riscv](https://github.com/mit-pdos/xv6-riscv) commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`（实测 `kernel/` 45 文件 5,794 行，含 4 个 `.S` 汇编合计 251 行；`user/` 5,085 行；`mkfs/` 258 行）。
+- **源码学习仓库**：[xv6-riscv（个人 Fork）](https://github.com/kiliaosi/xv6-riscv)（fork 自官方 [MIT xv6-riscv](https://github.com/mit-pdos/xv6-riscv)，上游基线 commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`，用于同步本地源码阅读注释与后续内核实验；实测 `kernel/` 45 文件 5,794 行，含 4 个 `.S` 汇编合计 251 行；`user/` 5,085 行；`mkfs/` 258 行）。
 
 ## 1. OS09 `xv6-riscv` 4 站读码路线
 

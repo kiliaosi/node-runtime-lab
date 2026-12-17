@@ -53,7 +53,7 @@
 
 - 理论主线：[Operating Systems: Three Easy Pieces](https://pages.cs.wisc.edu/~remzi/OSTEP/)，使用作者提供的章节、习题和项目。
 - 用户态接口：[Linux man-pages](https://www.kernel.org/doc/man-pages/)，核对参数、返回值、错误与版本差异。
-- 简化实现：[MIT xv6-riscv](https://github.com/mit-pdos/xv6-riscv)，按教学内核理解机制，并与 Linux 实现比较。
+- 简化实现：[xv6-riscv（个人 Fork）](https://github.com/kiliaosi/xv6-riscv)（fork 自官方 [MIT xv6-riscv](https://github.com/mit-pdos/xv6-riscv)，上游基线 commit `fa2ddcb7`），用于记录源码阅读注释与后续内核改造实验，并与 Linux 实现比较。
 - 真实内核：[Linux Kernel Documentation](https://docs.kernel.org/)，结合固定源码与实际系统配置阅读。
 - Windows 对照：[Microsoft IOCP 文档](https://learn.microsoft.com/en-us/windows/win32/fileio/i-o-completion-ports)，进程、内存与同步主题按需补相应官方资料。
 
@@ -69,4 +69,4 @@
 
 进程与调度以课堂讲解和习题为主，见 [进程与调度笔记](../notes/F03-process-scheduling.md)。线程同步已完成计数器、任务领取、条件变量与线程池关闭的单项验证。虚拟内存已学主干，文件系统已讲到写回、日志恢复、fsync 与同目录原子替换的持久化边界。见[同步、虚拟内存与文件系统笔记](../notes/F03-memory-and-filesystems.md)。
 
-当前 **OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与全覆盖间隔复盘**，**OS09（固定版 `xv6-riscv` commit `fa2ddcb7ca87a77af579380a6eafd5aff163b44f`）已完整毕业内存管理（`kalloc.c` + `vm.c` 全生命周期，含 100 分复测与 COW 改造蓝图）并读通 `spinlock.c`、`pipe.c` 及 `proc.c` `sleep`/`wakeup` 防丢失唤醒**，下一步进入 OS09 第 3 站（`proc.h` + `swtch.S` 38 行上下文切换 + `scheduler`/`fork`）与第 4 站（`trampoline.S`/`trap.c`/`syscall.c`），环境就绪后动手完成 `trace`/COW 改造与生产故障诊断。详见[OS09（三）管道与阻塞唤醒笔记](../notes/OS09-xv6-pipe-and-sleep.md)、[OS09（二）3 级页表与内存管理笔记](../notes/OS09-xv6-vm-walk-mappages.md)与[OS09（一）物理页分配与自旋锁笔记](../notes/OS09-xv6-kalloc-and-spinlock.md)。
+当前 **OS00–OS08 全部 9 个核心单元理论主干已完成首轮学习与全覆盖间隔复盘**，**OS09（[个人 Fork `xv6-riscv`](https://github.com/kiliaosi/xv6-riscv)，fork 自官方 `mit-pdos/xv6-riscv` 基线 `fa2ddcb7`）已完整毕业内存管理（`kalloc.c` + `vm.c` 全生命周期，含 100 分复测与 COW 改造蓝图）并读通 `spinlock.c`、`pipe.c` 及 `proc.c` `sleep`/`wakeup` 防丢失唤醒**，下一步进入 OS09 第 3 站（`proc.h` + `swtch.S` 38 行上下文切换 + `scheduler`/`fork`）与第 4 站（`trampoline.S`/`trap.c`/`syscall.c`），环境就绪后动手完成 `trace`/COW 改造与生产故障诊断。详见[OS09（三）管道与阻塞唤醒笔记](../notes/OS09-xv6-pipe-and-sleep.md)、[OS09（二）3 级页表与内存管理笔记](../notes/OS09-xv6-vm-walk-mappages.md)与[OS09（一）物理页分配与自旋锁笔记](../notes/OS09-xv6-kalloc-and-spinlock.md)。

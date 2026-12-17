@@ -52,7 +52,7 @@
 ## 操作系统深研
 
 - [Operating Systems: Three Easy Pieces](https://pages.cs.wisc.edu/~remzi/OSTEP/)：作者提供的理论章节、习题与项目，围绕虚拟化、并发和持久化组织学习。
-- [MIT xv6-riscv](https://github.com/mit-pdos/xv6-riscv)：教学操作系统，固定 commit 进行内核机制实验。
+- [xv6-riscv（个人 Fork）](https://github.com/kiliaosi/xv6-riscv)：教学操作系统源码学习与实验仓库（fork 自官方 [MIT xv6-riscv](https://github.com/mit-pdos/xv6-riscv)，固定上游基线 commit `fa2ddcb7`），同步记录阅读注释与后续内核机制改动。
 - [Linux Kernel Documentation](https://docs.kernel.org/)：核心机制、子系统、调试与测试文档，结合实际发行版或选定实验内核的源码阅读。
 
 学习顺序与验收见 [OS_STUDY_PLAN.md](OS_STUDY_PLAN.md)。

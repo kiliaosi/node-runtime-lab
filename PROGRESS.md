@@ -7,7 +7,7 @@
 - [x] F00 环境、编译与证据链
 - [x] F01 C 最小集
 - [x] F02 C++ 最小集
-- [~] F03 操作系统深入学习主线（OS00~OS08 全 9 章理论已完结；OS09 `xv6-riscv` 已完整毕业内存管理 `kalloc.c`+`vm.c`、读通 `spinlock.c`、`pipe.c` 与 `proc.c` `sleep`/`wakeup` 防丢失唤醒）
+- [~] F03 操作系统深入学习主线（OS00~OS08 全 9 章理论已完结；OS09 [个人 Fork `xv6-riscv`](https://github.com/kiliaosi/xv6-riscv) 已完整毕业内存管理 `kalloc.c`+`vm.c`、读通 `spinlock.c`、`pipe.c` 与 `proc.c` `sleep`/`wakeup` 防丢失唤醒）
 - [ ] F-GATE 基础闸门
 
 ## L：libuv API

@@ -65,3 +65,13 @@ release(&p->lock);                     release(&p->lock);
 
 - `xv6` 的 `wakeup()` 直接 `for (p = proc; p < &proc[NPROC]; p++)` 全表扫描——因教学内核写死 `NPROC = 64`，扫 64 格仅几微秒且省去了每个资源维护独立链表的复杂度。
 - 真实 Linux 动辄数万并发线程，绝不能 $O(N)$ 扫全局进程表，因此每个资源对象（socket/pipe/futex）自带专属 **等待队列（`wait_queue`）**，仅 $O(1)$ 唤醒挂在该资源上的少数等待者（直接衔接 OS06 `epoll` 与 `ep_poll_callback`）。
+
+## 4. 2026-12-17 延伸思辨与 `proc.h` 起步
+
+- **`pipe` 为何必须给 2 个单向 fd 而不能只给 1 个双向 fd**：
+  1. **EOF 触发**：单 fd 共享读写时，写端关闭后读端自身仍握着可写 fd，导致 `writeopen` 永不归零、读端永久卡死；拆成 `fd[0]` 只读 + `fd[1]` 只写后，读端关写口、写端一 `close` 即触发 `writeopen == 0` 精确发出 EOF；
+  2. **单缓冲防串货**与 **Shell `dup2` 一进一出权限隔离**；
+  3. 若确实永远不需要关写端发 EOF 且双方约定单向角色，单 fd 方案（形象称作“桶”）技术上可行——真实 Linux 用来跨线程唤醒 `epoll_wait` 的 **`eventfd()`** 正是基于此思路把 self-pipe 的 2 个 fd 精简成了 1 个 fd。
+- **为何 `wakeup(&pi->nread)` 拿成员地址当暗号 `chan`**：`chan`（`void *`）从不被解引用，纯借内存地址“全机唯一且同一 `struct pipe` 内 `nread`/`nwrite` 地址相差 4 字节”的天然特性，零成本同时隔离多根管道与同一管道的读/写双频道。
+- **隔空贯通真实 Linux `epoll` 锁设计**：由 `xv6` 的关中断自旋锁推导出真实 Linux `fs/eventpoll.c` 同样使用两把关中断自旋锁（`spin_lock_irqsave`，等价 `acquire` + `push_off`）：① `fd` 自身等待队列头上的 `wq_head->lock`（防 `epoll_ctl(ADD)` 与网卡硬件中断 `wake_up` 撞车或本核自死锁）；② `epoll` 实例保护 `rdllist` 的自旋锁。
+- **OS09 第 3 站起步（`proc.h`）**：完成 `struct cpu`（`proc`/`context`/`noff`/`intena`）、`enum procstate`（6 状态）与 PCB `struct proc` 全字段对应；厘清进程为何保留两份寄存器快照——`p->trapframe`（31 寄存器，用于用户态 ↔ 内核态不可预测中断/系统调用）vs `p->context`（14 寄存器 `ra`/`sp`/`s0~s11`，用于内核态内主动调用 `swtch()` 切入/切出 `scheduler()`）。

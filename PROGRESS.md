@@ -7,7 +7,7 @@
 - [x] F00 环境、编译与证据链
 - [x] F01 C 最小集
 - [x] F02 C++ 最小集
-- [~] F03 操作系统深入学习主线（OS00~OS08 全 9 章理论已完结；OS09 [个人 Fork `xv6-riscv`](https://github.com/kiliaosi/xv6-riscv) 已完整毕业内存管理 `kalloc.c`+`vm.c`、读通 `spinlock.c`、`pipe.c` 与 `proc.c` `sleep`/`wakeup` 防丢失唤醒）
+- [~] F03 操作系统深入学习主线（OS00~OS08 全 9 章理论已完结；OS09 [个人 Fork `xv6-riscv`](https://github.com/kiliaosi/xv6-riscv) 已完整通读 `kalloc.c`、`vm.c` 全 521 行、`spinlock.c`、`pipe.c` 与 `proc.c` `sleep`/`wakeup` 防丢失唤醒）
 - [ ] F-GATE 基础闸门
 
 ## L：libuv API
@@ -200,14 +200,25 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 - **OS09 `xv6-riscv` 内存管理（`kalloc.c` + `vm.c`）正式 100% 毕业**（纯源码逐行拆解）。详见 [OS09（二）笔记](notes/OS09-xv6-vm-walk-mappages.md)。
 - **OS09 攻克 `pipe.c` 全篇与 `proc.c` 阻塞唤醒防丢失机制**。详见 [OS09（三）笔记](notes/OS09-xv6-pipe-and-sleep.md)。
 
-## F03 当前进度（2026-12-17）
+## F03 阶段记录（2026-12-17）
 
 - **上午热身复盘（85 / 100）**：`do_free=0` 保护共享内核页、`sleep`/`wakeup` `p->lock` 关中断 + 复查 `chan` 均满分通过；补齐 `w_satp` 合闸机制与 3 级（512 GB）vs 4 级（256 TB）页表上限区分。
 - **个人 `xv6-riscv` Fork 建仓与独立读码深挖**：
   - 将本地 `xv6-riscv` 关联至个人 fork [kiliaosi/xv6-riscv](https://github.com/kiliaosi/xv6-riscv)（`origin`，`mit-pdos/xv6-riscv` 保留为 `upstream`），同步提交了在 `kalloc.c`、`pipe.c`、`vm.c`、`riscv.h` 中亲手写下的阅读注释，并更新 `node-runtime-lab` 全仓 OS09 链接。
   - **独立通读源码反问深挖**：厘清 `etext` vs `end` 分工、`MAKE_SATP`/`csrw satp` 掐断直通电路、`user/user.ld` `. = 0x0` 实锤链接器排虚拟地址与“地址虚实取决于 `satp` 视角”、56 位物理地址与 64 位 Sv39 PTE（`10+44+10`）、`0xC0A07009` `PX` 两刀裁剪与恒定 12 位页内偏移、`pipe` 双 fd 触发 EOF vs 单 fd “桶”与 Linux `eventfd`、`&pi->nread` 天然唯一地址暗号，并自主推导出真实 Linux `epoll` 注册/触发回调需用 `spin_lock_irqsave` 护队列。
 - **OS09 第 3 站起步（`proc.h`）**：拆通 `struct cpu`、`struct proc`（PCB）全字段，区分 `p->trapframe`（31 寄存器跨态快照）与 `p->context`（14 寄存器内核态 `swtch` 快照），完整读通 `wakeup()` 19 行源码。
-- 下一步：正式解剖 **40 行 `swtch.S` + `scheduler()` / `sched()` / `fork()`** 进程上下文切换（配合可交互分步动画）。
+
+## F03 当前进度（2026-12-18）
+
+- **独立完整通读 `kernel/vm.c` 全 521 行并深挖架构边界**（纯静态源码阅读与因果推演，无实机编译/GDB 验证）：
+  - 吃透 `typedef uint64 *pagetable_t` 指针步长切片与 4096 字节 / `& 0x1FF` 双契约；
+  - 独立质疑 `uvmdealloc()` 仅从尾端缩容的局限，结合 `PGROUNDUP` 半页保护、`uvmalloc` 回滚、`user/umalloc.c` 与真实 Linux `brk` 堆顶碎片痛点，串联到 `mmap`/`munmap` 与 `madvise(MADV_DONTNEED)` 演进动机；
+  - 自主复盘 `uvmunmap`（`do_free` 清理叶子并置 `0`）与 `freewalk`（自顶向下递归钻入、自底向上后序拆空目录页）；
+  - 拆通 `uvmclear()`（`clear` 指清零 `PTE_U` 位）与 `exec.c` 栈底 Guard Page 护卫页，厘清主流 CPU 硬件无栈底边界寄存器、靠 MMU 页表权限零开销硬件拦截栈溢出的本质；
+  - 厘清 `copyout`/`copyin`/`copyinstr` 内核视角命名（对照 Linux `copy_to_user`/`copy_from_user`）及跨页表手动 `walkaddr()` 搬运原因；
+  - 打通 `vmfault()` 给 `sys_sbrk` 懒分配单页补票的分工，以及 `ismapped()` 对 `PTE_V=1` 的 Guard Page 拒绝补票并触发 `usertrap()` 强杀的完整闭环。详见 [OS09（二）笔记](notes/OS09-xv6-vm-walk-mappages.md)。
+- **当前能力冷静校准**：已越过纯 C 教学级内存源码静态阅读门槛并具备底层因果推理能力；当前明确短板在于尚未打通动态控制流（调度切换与中断/系统调用）及尚未上 QEMU/GDB 动手改码排错。
+- **下一步（周末重点推进）**：正式解剖 **OS09 第 3 站（`swtch.S` + `scheduler()` / `sched()` / `yield()` / `fork()` / `exit()` / `wait()`）** 与 **第 4 站（`trampoline.S` + `trap.c` + `syscall.c`）**，合龙整个 `xv6-riscv` 控制流闭环。
 
 ## 训练日志
 
@@ -242,3 +253,4 @@ V8 包装类型和句柄生命周期核对通过；double-free 与 use-after-fre
 | 2026-12-15 | OS09 `xv6-riscv` 内存管理攻坚（`kalloc`/`spinlock` 补遗 + `vm.c` `walk`/`mappages`） | 上午 4 题回炉复测（60 分，焊牢 `cond_wait` 解/加锁、锁序与 WAL）；补遗 `kalloc` 倒序分配/`(struct run *)pa`/`PHYSTOP`/`csrrc` 关中断与中断栈存放；彻底啃通 `vm.c` `walk()` 与 `mappages()` 并通过闭卷验收（92 分），新增 OS09 第二篇笔记 | 攻克 `PX`/`PA2PTE`/`PTE2PA`、10 位 PTE 开关、非叶子 vs 叶子身份区分与 `walk` 返回格子指针分工；纠偏 `>>`/`<<` 移位符号方向；厘清内核 `panic` Fail-Fast 边界 | 扫尾 `vm.c` `uvmcopy()`（为 COW 铺路），转入 `pipe.c` 或 `proc.c` + `swtch.S` |
 | 2026-12-16 | OS09 `vm.c` 毕业 + `pipe.c` & `sleep`/`wakeup` 并发深挖 | 上午 3 题闪电复测 **100 分满分**；读通 `uvmcopy`（推导 COW 三要素）、`uvmunmap`/`freewalk`/`kvmmake`/`kvminithart` 完成整个 `xv6` 内存管理毕业；读通 `pipe.c` 全篇与 `proc.c` `sleep_prepare`/`sleep`/`wakeup` 防丢失唤醒，新增 OS09 第三篇笔记 | 拆清 `etext` 权限分段、`w_satp` 启分页后内核自身访存亦须查页表、`do_free=0/1` 保护 `TRAMPOLINE`；复习二级指针；独立抓出 `sleep` 检查后竞态漏洞并用 `p->lock` 印证，对比 `xv6` 扫 64 格与 Linux `wait_queue` | 进入 OS09 第 3 站：`proc.h` + `swtch.S`（38 行切换）+ `proc.c` `fork`/`scheduler` |
 | 2026-12-17 | OS09 `proc.h` 起步 + `xv6` 个人 Fork 注释同步与底层细节反刍 | 上午热身 85 分；关联并推送个人 fork `kiliaosi/xv6-riscv`（提交 `kalloc.c`/`pipe.c`/`vm.c`/`riscv.h` 注释）并同步 `node-runtime-lab` 链接；拆通 `proc.h` PCB 与 `trapframe`/`context` 双快照，反刍 `user.ld` `. = 0x0`、`satp`、56 位物理地址、`PX` 两刀裁剪、单/双 fd 管道与 Linux `epoll` `spin_lock_irqsave` 推导 | 纠正 3 级（512 GB）vs 4 级（256 TB）上限；彻底吃透 `0x1FF` 9 位遮光板、恒定 12 位页内偏移与地址虚实视角本质 | 解剖 `swtch.S`（40 行）+ `scheduler()` / `sched()` / `fork()` 上下文切换 |
+| 2026-12-18 | OS09 `vm.c` 全 521 行通读与架构边界收口 | 独立通读完 `kernel/vm.c` 全篇，补录 `pagetable_t` 指针切片、`uvmdealloc` 尾端缩容与 `mmap` 演进、`uvmclear` 与 CPU 栈底 Guard Page 硬件拦截、`copyout`/`copyin`/`copyinstr` 内核视角与 `vmfault`/`ismapped` 懒分配补票闭环至 OS09（二）笔记，完成阶段能力冷静校准 | 明确当前仍属静态源码阅读阶段，尚缺动态控制流（调度与中断）与 QEMU/GDB 实机改码验证 | 周末集中推进 OS09 第 3 站（`swtch.S` + `scheduler`/`fork`）与第 4 站（`trampoline.S` + `trap.c`/`syscall.c`） |

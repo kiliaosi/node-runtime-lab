@@ -141,3 +141,24 @@ RISC-V Sv39 为 **3 级页表**（自顶向下编号为 `level = 2 → 1 → 0`�
 - **64 位 Sv39 PTE 与 56 位物理地址边界**：RISC-V Sv39 物理地址上限 56 位（`64 PB`，高 8 位恒 `0`），64 位 PTE 布局为 `10 位保留(恒 0) + 44 位 PPN + 10 位开关`，因此 `PA2PTE` 净右移 2 位绝不会挤丢有效地址位。
 - **`PX(level, va)` 两刀裁剪再验算（`va = 0xC0A07009` = `L2:3 | L1:5 | L0:7 | Offset:9`）**：页大小固定 `4096 B` 故低 `12` 位恒定为页内偏移；以 `PX(1, va)` 抠中间 `L1=5` 为例，先 `>> 21` 推掉右边 `L0(9)+Offset(12)`，再 `& 0x1FF`（9 个 `1` 遮光板）涂黑左边 `L2=3`，精准得 `5`。
 
+### 7.5 2026-12-18 `vm.c` 全篇通读（521 行）与架构边界深挖
+
+> 独立通读 `kernel/vm.c` 全 521 行（含末尾 `uvmdealloc`、`uvmclear`、`copyout`/`copyin`/`copyinstr` 与 `vmfault`/`ismapped`），围绕多项底层机制完成架构反问与闭环推演。
+
+- **`pagetable_t` 指针切片本质（`riscv.h:384-385`）**：`typedef uint64 *pagetable_t` 只是步长为 8 字节的普通指针，C 语言中 `pagetable[idx]` 等价于 `*(pagetable + idx)` 且无运行时越界检查；安全边界依赖两大契约——底层 `kalloc()` 保证 4096 字节连续空间，`PX(level, va)` 末尾 `& 0x1FF` 保证下标恒落于 `0 ~ 511`，`512 × 8 = 4096` 严丝合缝。
+- **`uvmdealloc()` 尾端缩容与 `sbrk` → `mmap` 演进动机（`vm.c:279-290`）**：
+  - `xv6` 进程用户空间仅由单根连续水位线 `p->sz` 描述，缩容只能从堆尾回收；内部借 `PGROUNDUP(newsz)` 保护仍被使用的半截页，仅释放跨整页边界的尾部死页，同时兼作 `uvmalloc()` 扩容中途失败的事务回滚。
+  - 对照 `user/umalloc.c`（`free()` 仅挂回用户态空闲链表、不调 `sbrk(-n)`）及真实 Linux `glibc malloc` 的堆顶“钉子户”碎片痛点，打通现代内核引入 `mmap`/`munmap`（支持 VMA 任意区间挖洞释放）与 `madvise(MADV_DONTNEED)` 的结构性动机。
+- **`uvmunmap` + `freewalk` 自主复盘确认**：`uvmunmap` 清理叶子物理页（受 `do_free` 控制）并 `*pte = 0`；`freewalk` 自顶向下递归钻入、自底向上后序 `kfree` 回收空目录页，并设 `panic("freewalk: leaf")` 拦漏网叶子。
+- **`uvmclear()`、Guard Page 与 CPU 硬件栈边界真相（`vm.c:361-369` & `exec.c:89-97`）**：
+  - 名称里的 `clear` 为底层位操作术语（清零 `PTE_U` 位，原 xv6-x86 称 `clearpteu`），用于 `exec` 在用户栈底埋设 1 页 Guard Page（`PTE_V=1, PTE_U=0`）。
+  - 主流 CPU 硬件并无内置栈底边界寄存器，`sp` 只是普通 64 位寄存器；操作系统借 MMU 必经的页表权限位把软件栈界限翻译成硬件禁区，做到正常函数调用零额外检查开销、溢出即触发 Page Fault 拦截（现代编译器大栈帧另配合 stack probe 防止一步跨过护卫页）。
+- **`copyout` / `copyin` / `copyinstr` 视角与跨页表搬运（`vm.c:375-482`）**：
+  - 命名严格站在内核内部视角：内核 → 用户为 `copyout`（Linux 称 `copy_to_user`），用户 → 内核为 `copyin`（Linux 称 `copy_from_user`）；`copyinstr` 为字符串特化版，逐字节拷贝直至遇 `'\0'` 或触顶 `max`。
+  - 因内核执行时硬件 `satp` 挂载内核页表，无法直接解引用用户虚拟地址，必须手动调用 `walkaddr()` 查用户页表取得物理页地址 `pa0`，再借内核 1:1 映射 `memmove`（`copyout` 另校验 `PTE_W` 禁止覆盖只读代码段）。
+- **`vmfault()` 延迟补票与 Guard Page 联动闭环（`vm.c:489-521`、`sysproc.c:54-63`、`trap.c:71-79`）**：
+  - 区分 `uvmalloc()`（提前整段批发）与 `vmfault()`（给 `sys_sbrk` 懒分配白条按需单页补票，同时服务用户态缺页异常与 `copyout`/`copyin` 触发路径）。
+  - 入口两道门禁：`va >= psz` 拦越界、`ismapped(pagetable, va)` 检查 `*pte & PTE_V` 拦已映射异常页——栈溢出踩中 `PTE_V=1, PTE_U=0` 的 Guard Page 时，正是靠 `ismapped()` 拒绝补票并交由 `usertrap()` 强杀进程。
+- **阶段边界记录**：已完成 `vm.c` 静态源码全篇通读与底层因果推演，尚缺动态控制流（`swtch.S` 调度与 `trampoline.S`/`trap.c` 中断）以及 QEMU/GDB 实机改码验证。
+
+
